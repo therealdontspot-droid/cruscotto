@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Cruscotto">
 <meta name="theme-color" content="#0b0d10">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Cruscotto</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -62,10 +63,11 @@
   .clock { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; }
   #clock { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
   #date { font-size: 15px; color: var(--dim); }
-  #musicBtn { display: flex; align-items: center; justify-content: center; gap: 12px;
-    height: 64px; border-radius: 18px; text-decoration: none; color: #fff;
-    background: linear-gradient(135deg, #fc3c44, #c8102e); font-size: 20px; font-weight: 700; }
-  #musicBtn svg { width: 26px; height: 26px; }
+  .musicRow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mBtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    height: 84px; border-radius: 18px; text-decoration: none; color: var(--ink);
+    background: #1f242b; font-size: 15px; font-weight: 600; border-top: 4px solid var(--c); }
+  .mBtn svg { width: 26px; height: 26px; }
 
   /* Avvio e rotazione */
   .overlay { position: fixed; inset: 0; z-index: 1000; background: var(--bg);
@@ -87,8 +89,8 @@
   <div class="panel" id="mapPanel">
     <div id="map"></div>
     <button class="mapBtn" id="recenter">◎ Centra</button>
-    <a class="mapBtn" id="navGoogle" href="comgooglemaps://?directionsmode=driving" style="text-decoration:none">Google Maps</a>
-    <a class="mapBtn" id="navApple" href="maps://?dirflg=d" style="text-decoration:none">Apple Maps</a>
+    <a class="mapBtn" id="navGoogle" href="#" style="text-decoration:none">Google Maps</a>
+    <a class="mapBtn" id="navApple" href="#" style="text-decoration:none">Apple Maps</a>
   </div>
 
   <div class="panel" id="drive">
@@ -107,10 +109,11 @@
 
   <div class="panel" id="music">
     <div class="clock"><span id="clock">--:--</span><span id="date"></span></div>
-    <a id="musicBtn" href="music://">
-      <svg viewBox="0 0 24 24" fill="#fff"><path d="M9 18V6l11-2v12" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8"/><circle cx="17.5" cy="16" r="2.8"/></svg>
-      Apple Music
-    </a>
+    <div class="musicRow">
+      <a class="mBtn" id="mApple" style="--c:#fc3c44"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12" stroke="#fc3c44" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="#fc3c44"/><circle cx="17.5" cy="16" r="2.8" fill="#fc3c44"/></svg>Apple</a>
+      <a class="mBtn" id="mSpotify" style="--c:#1db954"><svg viewBox="0 0 24 24" fill="none" stroke="#1db954" stroke-width="2.2" stroke-linecap="round"><path d="M5 9c4.5-1.5 9.5-1 14 1.5"/><path d="M6 13c3.8-1.1 7.8-.7 11.3 1.2"/><path d="M7 16.8c3-.8 6-.5 8.6.9"/></svg>Spotify</a>
+      <a class="mBtn" id="mYouTube" style="--c:#ff0033"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#ff0033" stroke-width="2"/><path d="M10 8.5v7l6-3.5z" fill="#ff0033"/></svg>YT Music</a>
+    </div>
   </div>
 </div>
 
@@ -221,9 +224,34 @@ async function maybeWeather(p) {
   } catch (e) {}
 }
 
+// ---------- Collegamenti alle app (iPhone o Android) ----------
+const ANDROID = /Android/i.test(navigator.userAgent);
+const intent = (pkg, web) => `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${pkg};S.browser_fallback_url=${encodeURIComponent(web)};end`;
+const LINKS = ANDROID ? {
+  mApple: intent("com.apple.android.music", "https://music.apple.com"),
+  mSpotify: intent("com.spotify.music", "https://open.spotify.com"),
+  mYouTube: intent("com.google.android.apps.youtube.music", "https://music.youtube.com"),
+  navGoogle: "https://www.google.com/maps/dir/?api=1&travelmode=driving",
+  navApple: "https://waze.com/ul",
+} : {
+  mApple: "music://",
+  mSpotify: "spotify://",
+  mYouTube: "youtubemusic://",
+  navGoogle: "comgooglemaps://?directionsmode=driving",
+  navApple: "maps://?dirflg=d",
+};
+for (const id in LINKS) $(id).href = LINKS[id];
+if (ANDROID) $("navApple").textContent = "Waze";
+
 // ---------- Bussola (da fermo) ----------
+// Il valore grezzo si riferisce al lato alto del telefono: in orizzontale si aggiunge la rotazione dello schermo.
+function screenAngle() { return (screen.orientation && screen.orientation.angle) || window.orientation || 0; }
 function onOrient(e) {
-  if (e.webkitCompassHeading != null) compass = e.webkitCompassHeading;
+  let raw = null;
+  if (e.webkitCompassHeading != null) raw = e.webkitCompassHeading;          // iPhone
+  else if (e.absolute && e.alpha != null) raw = 360 - e.alpha;               // Android
+  if (raw == null) return;
+  compass = (raw + screenAngle() + 360) % 360;
   if (!last || last.kmh < 5) { heading = compass; showHeading(); }
 }
 
@@ -246,10 +274,14 @@ initMap();
 $("startBtn").onclick = async () => {
   $("start").style.display = "none";
   keepAwake();
+  if (ANDROID) {   // nel browser Android: schermo intero e orizzontale bloccato
+    try { await document.documentElement.requestFullscreen(); await screen.orientation.lock("landscape"); } catch (e) {}
+  }
   try {
     if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) {
       if (await DeviceOrientationEvent.requestPermission() === "granted") addEventListener("deviceorientation", onOrient);
-    } else addEventListener("deviceorientation", onOrient);
+    } else if ("ondeviceorientationabsolute" in window) addEventListener("deviceorientationabsolute", onOrient);
+    else addEventListener("deviceorientation", onOrient);
   } catch (e) {}
   navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   setTimeout(() => map.invalidateSize(), 300);
