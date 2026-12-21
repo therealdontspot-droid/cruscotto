@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="description" content="Cruscotto da auto per iPhone in orizzontale: mappa scura, velocità GPS, direzione, meteo e Apple Music. Web app gratuita, senza installazioni.">
+<meta name="description" content="Cruscotto da auto per iPhone e Android in orizzontale: mappa scura, navigazione svolta per svolta, velocità GPS, meteo e musica. Web app gratuita, senza installazioni.">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cruscotto">
 <meta name="theme-color" content="#0b0d10">
@@ -39,10 +39,8 @@
   .mapBtn { position: absolute; z-index: 500; border: 0; border-radius: 16px;
     background: rgba(21,24,29,.92); color: var(--ink); font: 600 17px -apple-system, system-ui;
     height: 48px; padding: 0 18px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  #navApple, #navGoogle { width: 150px; }
   #recenter { left: 12px; bottom: 12px; display: none; }
-  #navApple { right: 12px; bottom: 12px; }
-  #navGoogle { right: 12px; bottom: 68px; }
+  #navExt { right: 12px; bottom: 12px; text-decoration: none; }
 
   /* Pannello guida */
   #drive { display: grid; grid-template-rows: 1fr auto; padding: 14px 18px; }
@@ -64,28 +62,24 @@
   #clock { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
   #date { font-size: 15px; color: var(--dim); }
   .musicRow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .mBtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-    height: 84px; border-radius: 18px; text-decoration: none; color: var(--ink);
-    background: #1f242b; font-size: 15px; font-weight: 600; border-top: 4px solid var(--c); }
-  .mBtn svg { width: 26px; height: 26px; }
-
-  /* Spotify collegato: brano in corso + comandi */
-  .spOnly { display: none !important; }
-  #music.sp .spOnly { display: flex !important; }
-  #music.sp .noSp { display: none !important; }
-  #music.sp #clock { font-size: 24px; }
-  #music.sp .musicRow { grid-template-columns: 1fr 1.25fr 1fr .8fr .8fr; gap: 6px; }
-  #music.sp .mBtn { height: 56px; font-size: 0; gap: 0; }
-  .ctl { border: 0; border-top: 4px solid transparent; }
-  .ctl svg { width: 30px !important; height: 30px !important; }
+  .mBtn { display: flex; align-items: center; justify-content: center; gap: 10px;
+    height: 64px; border-radius: 18px; text-decoration: none; color: var(--ink); border: 0;
+    background: #1f242b; font: 700 19px -apple-system, system-ui; border-top: 4px solid var(--c, transparent); }
+  .mBtn svg { width: 28px; height: 28px; }
+  .hint { font-size: 13px; color: var(--dim); justify-content: center; text-align: center; }
+  /* modalità del riquadro musica: app | spOn | spOff */
+  #music [data-m] { display: none !important; }
+  #music[data-mode="app"] [data-m~="app"], #music[data-mode="spOn"] [data-m~="spOn"],
+  #music[data-mode="spOff"] [data-m~="spOff"] { display: flex !important; }
+  #music[data-mode="spOn"] #clock { font-size: 24px; }
   .spNow { align-items: center; gap: 12px; text-decoration: none; color: var(--ink); min-width: 0; }
   #spCover { width: 52px; height: 52px; border-radius: 10px; background: #1f242b; object-fit: cover; flex: none; }
   .spText { min-width: 0; flex: 1; }
   #spTitle { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #spArtist { font-size: 15px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .startBtns { display: flex; gap: 12px; align-items: center; }
-  #spLink { border: 2px solid #1db954; border-radius: 18px; background: none; color: #1db954;
-    font: 700 18px -apple-system, system-ui; height: 64px; padding: 0 24px; }
+  .ctlRow { display: grid !important; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; }
+  #music[data-mode="spOn"] .ctlRow { display: grid !important; }
+  .ctlRow .mBtn { height: 56px; }
   #spMsg { font-size: 15px; min-height: 20px; }
 
   /* Avvio e rotazione */
@@ -100,6 +94,54 @@
   @media (orientation: portrait) { #rotate { display: flex; } }
 
   .meIcon { background: none; border: 0; }
+
+  /* Menu a pallino */
+  #dot { position: fixed; z-index: 900; top: calc(16px + var(--st)); right: calc(16px + var(--sr));
+    width: 36px; height: 36px; border-radius: 50%; border: 0; background: #2a3039;
+    box-shadow: 0 0 0 2px rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; }
+  #dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transition: all .25s; }
+  #dot::after { content: ""; position: absolute; width: 16px; height: 2px; border-radius: 1px;
+    background: var(--ink); transform: rotate(-45deg) scale(0); transition: transform .25s; }
+  #dot.open::before { width: 16px; height: 2px; border-radius: 1px; transform: rotate(45deg); }
+  #dot.open::after { transform: rotate(-45deg) scale(1); }
+  #dot.open { background: #3a414c; }
+  #menu { position: fixed; z-index: 850; top: calc(8px + var(--st)); right: calc(8px + var(--sr));
+    bottom: calc(8px + var(--sb)); width: min(440px, 62vw); background: #1a1e24; border-radius: 22px;
+    padding: 18px 18px 18px 18px; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.6);
+    transform-origin: calc(100% - 26px) 26px; transform: scale(.05); opacity: 0; pointer-events: none;
+    transition: transform .3s cubic-bezier(.2,.9,.3,1.1), opacity .2s; }
+  #menu.open { transform: scale(1); opacity: 1; pointer-events: auto; }
+  #menu h2 { font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: .5px;
+    margin: 18px 0 8px; font-weight: 600; }
+  #menu h2:first-child { margin-top: 4px; }
+  .seg { display: flex; gap: 6px; background: #12151a; border-radius: 14px; padding: 4px; }
+  .seg button { flex: 1; height: 44px; border: 0; border-radius: 11px; background: none; color: var(--dim);
+    font: 600 15px -apple-system, system-ui; }
+  .seg button.on { background: #2f3640; color: var(--ink); }
+  .seg button[hidden] { display: none; }
+  #dest { width: 100%; height: 48px; border-radius: 14px; border: 0; background: #12151a; color: var(--ink);
+    font: 500 17px -apple-system, system-ui; padding: 0 14px; user-select: text; -webkit-user-select: text; }
+  #results button { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--ink);
+    padding: 10px 4px; border-bottom: 1px solid var(--line); font: 600 16px -apple-system, system-ui; }
+  #results small { display: block; color: var(--dim); font-weight: 400; font-size: 13px; margin-top: 2px; }
+  .menuBtn { width: 100%; height: 48px; border-radius: 14px; border: 0; margin-top: 8px;
+    font: 700 16px -apple-system, system-ui; background: #2f3640; color: var(--ink); }
+  #stopNav { background: var(--accent); color: #fff; }
+  #spBtn { background: none; border: 2px solid #1db954; color: #1db954; }
+  .menuNote { font-size: 13px; color: var(--dim); margin-top: 6px; line-height: 1.35; }
+
+  /* Navigazione nel pannello guida */
+  .navOnly { display: none !important; }
+  #drive.nav .navOnly { display: flex !important; }
+  #drive.nav .noNav { display: none !important; }
+  #drive.nav { grid-template-rows: auto 1fr auto; }
+  #drive.nav #speed { font-size: min(13vh, 9vw); letter-spacing: -1px; }
+  .navTop { align-items: center; gap: 12px; padding-right: 36px; }
+  #manIcon { width: 46px; height: 46px; flex: none; }
+  #manDist { font-size: 28px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  #manText { font-size: 15px; color: var(--dim); line-height: 1.2; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #eta { font-size: 18px; font-weight: 600; justify-content: space-between; width: 100%; }
 </style>
 </head>
 <body>
@@ -108,48 +150,76 @@
   <div class="panel" id="mapPanel">
     <div id="map"></div>
     <button class="mapBtn" id="recenter">◎ Centra</button>
-    <a class="mapBtn" id="navGoogle" href="#" style="text-decoration:none">Google Maps</a>
-    <a class="mapBtn" id="navApple" href="#" style="text-decoration:none">Apple Maps</a>
+    <a class="mapBtn" id="navExt" href="#">Apri in Maps</a>
   </div>
 
   <div class="panel" id="drive">
+    <div class="navTop navOnly">
+      <svg id="manIcon" viewBox="0 0 48 48"><g id="manShape"></g></svg>
+      <div style="min-width:0"><div id="manDist">--</div><div id="manText">Calcolo il percorso…</div></div>
+    </div>
     <div class="speedWrap">
       <div class="speedRow"><span id="speed">--</span><span class="unit">km/h</span></div>
-      <div id="place">Cerco il GPS…</div>
+      <div id="place" class="noNav">Cerco il GPS…</div>
     </div>
     <div class="facts">
-      <div class="dir">
+      <div id="eta" class="navOnly"><span id="etaTime">--:--</span><span id="etaLeft">-- km</span></div>
+      <div class="dir noNav">
         <svg id="arrow" viewBox="0 0 24 24"><path d="M12 2 L20 21 L12 16.5 L4 21 Z" fill="#ff3b30"/></svg>
         <span id="heading">--</span>
       </div>
-      <div id="temp">-- °C</div>
+      <div id="temp" class="noNav">-- °C</div>
     </div>
   </div>
 
-  <div class="panel" id="music">
+  <div class="panel" id="music" data-mode="app">
     <div class="clock"><span id="clock">--:--</span><span id="date"></span></div>
-    <a class="spNow spOnly" id="spNow" href="spotify://">
+    <a class="spNow" data-m="spOn" id="spNow" href="spotify://">
       <img id="spCover" alt="">
       <div class="spText"><div id="spTitle">Spotify</div><div id="spArtist">Niente in riproduzione</div></div>
     </a>
-    <div class="musicRow">
-      <button class="mBtn ctl spOnly" data-cmd="previous" aria-label="Brano precedente"><svg viewBox="0 0 24 24" fill="#f2f4f7"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-      <button class="mBtn ctl spOnly" id="spPlay" aria-label="Play o pausa"><svg viewBox="0 0 24 24" fill="#f2f4f7"><path id="spPlayIcon" d="M7 4v16l13-8z"/></svg></button>
-      <button class="mBtn ctl spOnly" data-cmd="next" aria-label="Brano successivo"><svg viewBox="0 0 24 24" fill="#f2f4f7"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-      <a class="mBtn" id="mApple" style="--c:#fc3c44"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12" stroke="#fc3c44" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="#fc3c44"/><circle cx="17.5" cy="16" r="2.8" fill="#fc3c44"/></svg>Apple</a>
-      <a class="mBtn noSp" id="mSpotify" style="--c:#1db954"><svg viewBox="0 0 24 24" fill="none" stroke="#1db954" stroke-width="2.2" stroke-linecap="round"><path d="M5 9c4.5-1.5 9.5-1 14 1.5"/><path d="M6 13c3.8-1.1 7.8-.7 11.3 1.2"/><path d="M7 16.8c3-.8 6-.5 8.6.9"/></svg>Spotify</a>
-      <a class="mBtn" id="mYouTube" style="--c:#ff0033"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#ff0033" stroke-width="2"/><path d="M10 8.5v7l6-3.5z" fill="#ff0033"/></svg>YT Music</a>
+    <div class="ctlRow" data-m="spOn">
+      <button class="mBtn" data-cmd="previous" aria-label="Brano precedente"><svg viewBox="0 0 24 24" fill="#f2f4f7"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="mBtn" id="spPlay" aria-label="Play o pausa"><svg viewBox="0 0 24 24" fill="#f2f4f7"><path id="spPlayIcon" d="M7 4v16l13-8z"/></svg></button>
+      <button class="mBtn" data-cmd="next" aria-label="Brano successivo"><svg viewBox="0 0 24 24" fill="#f2f4f7"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
     </div>
+    <div class="hint" data-m="app" id="musicHint">Comandi: tieni premuta la Dynamic Island</div>
+    <a class="mBtn" data-m="app" id="musicOpen" href="#"><svg viewBox="0 0 24 24" id="musicIcon"></svg><span id="musicName">Apple Music</span></a>
+    <div class="hint" data-m="spOff">Spotify non è collegato</div>
+    <button class="mBtn" data-m="spOff" id="spConnect2" style="--c:#1db954">Collega Spotify</button>
   </div>
+</div>
+
+<button id="dot" aria-label="Menu"></button>
+<div id="menu">
+  <h2>Navigazione</h2>
+  <input id="dest" type="search" placeholder="Dove vai?" autocomplete="off" enterkeyhint="search">
+  <div id="results"></div>
+  <div class="seg" id="segMode" style="margin-top:8px">
+    <button data-v="auto">🚗 Auto</button><button data-v="motorcycle">🏍️ Moto</button>
+  </div>
+  <div class="seg" id="segVoice" style="margin-top:6px">
+    <button data-v="on">🔊 Voce</button><button data-v="off">🔇 Muto</button>
+  </div>
+  <button class="menuBtn" id="stopNav" hidden>Termina navigazione</button>
+
+  <h2>Mappe esterne</h2>
+  <div class="seg" id="segMaps">
+    <button data-v="apple">Apple Maps</button><button data-v="google">Google Maps</button><button data-v="waze">Waze</button>
+  </div>
+
+  <h2>Musica</h2>
+  <div class="seg" id="segMusic">
+    <button data-v="apple">Apple Music</button><button data-v="spotify">Spotify</button><button data-v="youtube">YT Music</button>
+  </div>
+  <button class="menuBtn" id="spBtn" hidden>Collega Spotify</button>
+  <p class="menuNote" id="spNote" hidden>Serve Spotify Premium e un Client ID: istruzioni nel README del progetto.</p>
 </div>
 
 <div class="overlay" id="start">
   <h1>Cruscotto</h1>
   <p>Telefono sul supporto, in orizzontale. Premi Avvia e consenti posizione e bussola.</p>
-  <div class="startBtns">
-    <button id="startBtn">Avvia</button>
-    <button id="spLink">Collega Spotify</button>
-  </div>
+  <button id="startBtn">Avvia</button>
   <p id="spMsg"></p>
 </div>
 
@@ -223,6 +293,7 @@ function onPos(pos) {
   centerOn(p);
   last = p;
   maybeWeather(p);
+  if (nav) navUpdate(p);
 }
 
 function showHeading() {
@@ -254,24 +325,41 @@ async function maybeWeather(p) {
   } catch (e) {}
 }
 
-// ---------- Collegamenti alle app (iPhone o Android) ----------
+// ---------- Impostazioni (salvate sul telefono) ----------
 const ANDROID = /Android/i.test(navigator.userAgent);
+const cfg = Object.assign({ maps: ANDROID ? "google" : "apple", music: "apple", mode: "auto", voice: "on" },
+  JSON.parse(localStorage.getItem("cfg") || "{}"));
+if (ANDROID && cfg.maps === "apple") cfg.maps = "google";
+const saveCfg = () => localStorage.setItem("cfg", JSON.stringify(cfg));
+
+// ---------- Collegamenti alle app (iPhone o Android) ----------
 const intent = (pkg, web) => `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${pkg};S.browser_fallback_url=${encodeURIComponent(web)};end`;
-const LINKS = ANDROID ? {
-  mApple: intent("com.apple.android.music", "https://music.apple.com"),
-  mSpotify: intent("com.spotify.music", "https://open.spotify.com"),
-  mYouTube: intent("com.google.android.apps.youtube.music", "https://music.youtube.com"),
-  navGoogle: "https://www.google.com/maps/dir/?api=1&travelmode=driving",
-  navApple: "https://waze.com/ul",
-} : {
-  mApple: "music://",
-  mSpotify: "spotify://",
-  mYouTube: "youtubemusic://",
-  navGoogle: "comgooglemaps://?directionsmode=driving",
-  navApple: "maps://?dirflg=d",
+const MUSIC = {
+  apple: { name: "Apple Music", color: "#fc3c44", url: ANDROID ? intent("com.apple.android.music", "https://music.apple.com") : "music://",
+    icon: '<path d="M9 18V6l11-2v12" stroke="#fc3c44" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="#fc3c44"/><circle cx="17.5" cy="16" r="2.8" fill="#fc3c44"/>' },
+  youtube: { name: "YouTube Music", color: "#ff0033", url: ANDROID ? intent("com.google.android.apps.youtube.music", "https://music.youtube.com") : "youtubemusic://",
+    icon: '<circle cx="12" cy="12" r="9" fill="none" stroke="#ff0033" stroke-width="2"/><path d="M10 8.5v7l6-3.5z" fill="#ff0033"/>' },
+  spotify: { url: ANDROID ? intent("com.spotify.music", "https://open.spotify.com") : "spotify://" },
 };
-for (const id in LINKS) $(id).href = LINKS[id];
-if (ANDROID) $("navApple").textContent = "Waze";
+const MAPS = { apple: "Apple Maps", google: "Google Maps", waze: "Waze" };
+function mapsUrl(app, d) {   // d = destinazione {lat, lon} o null
+  const ll = d ? `${d.lat},${d.lon}` : "";
+  if (app === "waze") return d ? `https://waze.com/ul?ll=${ll}&navigate=yes` : "https://waze.com/ul";
+  if (app === "apple") return d ? `maps://?daddr=${ll}&dirflg=d` : "maps://?dirflg=d";
+  if (ANDROID) return "https://www.google.com/maps/dir/?api=1&travelmode=driving" + (d ? `&destination=${ll}` : "");
+  return "comgooglemaps://?directionsmode=driving" + (d ? `&daddr=${ll}` : "");
+}
+function updateLinks() {
+  $("navExt").textContent = "Apri in " + MAPS[cfg.maps];
+  $("navExt").href = mapsUrl(cfg.maps, nav && nav.dest);
+  $("spNow").href = MUSIC.spotify.url;
+  if (cfg.music !== "spotify") {
+    const m = MUSIC[cfg.music];
+    $("musicOpen").href = m.url; $("musicOpen").style.setProperty("--c", m.color);
+    $("musicName").textContent = m.name; $("musicIcon").innerHTML = m.icon;
+    $("musicHint").textContent = ANDROID ? "Comandi: tendina delle notifiche" : "Comandi: tieni premuta la Dynamic Island";
+  }
+}
 
 // ---------- Bussola (da fermo) ----------
 // Il valore grezzo si riferisce al lato alto del telefono: in orizzontale si aggiunge la rotazione dello schermo.
@@ -374,8 +462,11 @@ async function spApi(method, path) {
 }
 
 function spUi() {
-  $("music").classList.toggle("sp", !!spStore.get());
-  $("spLink").textContent = spStore.get() ? "Scollega Spotify" : "Collega Spotify";
+  const on = !!spStore.get(), sp = cfg.music === "spotify";
+  $("music").dataset.mode = sp ? (on ? "spOn" : "spOff") : "app";
+  $("spBtn").hidden = !sp; $("spNote").hidden = !sp || on;
+  $("spBtn").textContent = on ? "Scollega Spotify" : "Collega Spotify";
+  updateLinks();
 }
 function spShow(title, artist, cover) {
   $("spTitle").textContent = title; $("spArtist").textContent = artist;
@@ -384,7 +475,7 @@ function spShow(title, artist, cover) {
 }
 
 async function spRefresh() {
-  if (!spStore.get() || document.visibilityState !== "visible") return;
+  if (!spStore.get() || cfg.music !== "spotify" || document.visibilityState !== "visible") return;
   try {
     const r = await spApi("GET", "?additional_types=episode");
     if (!r) return;
@@ -408,15 +499,198 @@ async function spCommand(cmd) {
 
 document.querySelectorAll("[data-cmd]").forEach(b => b.onclick = () => spCommand(b.dataset.cmd));
 $("spPlay").onclick = () => { spPlaying = !spPlaying; $("spPlayIcon").setAttribute("d", spPlaying ? PAUSE_D : PLAY_D); spCommand(spPlaying ? "play" : "pause"); };
-$("spNow").href = LINKS.mSpotify;
-$("spLink").onclick = () => {
-  if (spStore.get()) { spStore.clear(); spUi(); $("spMsg").textContent = "Spotify scollegato."; }
-  else spLogin();
-};
+$("spBtn").onclick = () => { if (spStore.get()) { spStore.clear(); spUi(); } else spLogin(); };
+$("spConnect2").onclick = spLogin;
 document.addEventListener("visibilitychange", spRefresh);
 spCallback().then(spUi);
 
+// ---------- Menu a pallino ----------
+function toggleMenu(open) {
+  open = open ?? !$("menu").classList.contains("open");
+  $("menu").classList.toggle("open", open); $("dot").classList.toggle("open", open);
+  if (!open) $("dest").blur();
+}
+$("dot").onclick = () => toggleMenu();
+$("app").addEventListener("click", () => toggleMenu(false));
+function seg(id, key, after) {
+  const box = $(id);
+  const paint = () => box.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === cfg[key]));
+  box.querySelectorAll("button").forEach(b => b.onclick = () => { cfg[key] = b.dataset.v; saveCfg(); paint(); after && after(); });
+  paint();
+}
+if (ANDROID) $("segMaps").querySelector('[data-v="apple"]').hidden = true;
+seg("segMaps", "maps", updateLinks);
+seg("segMusic", "music", () => { spUi(); spRefresh(); });
+seg("segMode", "mode", () => { if (nav) navRoute(true); });
+seg("segVoice", "voice");
+
+// ---------- Ricerca della destinazione (Photon, dati OpenStreetMap) ----------
+let searchTimer = null;
+$("dest").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  const q = $("dest").value.trim();
+  if (q.length < 3) { $("results").innerHTML = ""; return; }
+  searchTimer = setTimeout(() => search(q), 400);
+});
+async function search(q) {
+  const near = last ? `&lat=${last.lat.toFixed(2)}&lon=${last.lon.toFixed(2)}` : "";
+  try {
+    const j = await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5${near}`)).json();
+    $("results").innerHTML = "";
+    for (const f of j.features || []) {
+      const pr = f.properties, [lon, lat] = f.geometry.coordinates;
+      const title = pr.name || [pr.street, pr.housenumber].filter(Boolean).join(" ") || pr.city || "Luogo";
+      const sub = [pr.name && pr.street ? [pr.street, pr.housenumber].filter(Boolean).join(" ") : "", pr.city, pr.country].filter(Boolean).join(", ");
+      const b = document.createElement("button");
+      b.innerHTML = "<span></span><small></small>";
+      b.firstChild.textContent = title; b.lastChild.textContent = sub;
+      b.onclick = () => startNav({ lat, lon, name: title });
+      $("results").appendChild(b);
+    }
+    if (!$("results").children.length) $("results").innerHTML = '<p class="menuNote">Nessun risultato.</p>';
+  } catch (e) { $("results").innerHTML = '<p class="menuNote">Ricerca non disponibile: controlla la connessione.</p>'; }
+}
+
+// ---------- Navigazione svolta per svolta (Valhalla, dati OpenStreetMap) ----------
+let nav = null;
+function decode6(str) {   // polyline con 6 decimali
+  let i = 0, lat = 0, lon = 0; const out = [];
+  while (i < str.length) {
+    for (const k of [0, 1]) {
+      let shift = 0, res = 0, b;
+      do { b = str.charCodeAt(i++) - 63; res |= (b & 31) << shift; shift += 5; } while (b >= 32);
+      const d = res & 1 ? ~(res >> 1) : res >> 1;
+      if (k === 0) lat += d; else lon += d;
+    }
+    out.push([lat / 1e6, lon / 1e6]);
+  }
+  return out;
+}
+const mDist = (a, b) => distKm({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] }) * 1000;
+
+function speak(text) {
+  if (cfg.voice !== "on" || !text || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text); u.lang = "it-IT";
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+async function startNav(dest) {
+  toggleMenu(false);
+  $("results").innerHTML = ""; $("dest").value = "";
+  if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(""));   // sblocca la voce su iPhone (serve un tocco)
+  if (nav && nav.line) nav.line.remove();
+  nav = { dest, shape: [], cum: [], man: [], seg: 0, off: 0, routedAt: 0, said: {}, line: null, total: 0, time: 0 };
+  $("drive").classList.add("nav"); $("stopNav").hidden = false;
+  $("manDist").textContent = "--"; $("manText").textContent = last ? "Calcolo il percorso…" : "Aspetto il GPS…";
+  drawManeuver(null);
+  updateLinks();
+  if (last) navRoute();
+}
+
+function stopNav() {
+  if (nav && nav.line) nav.line.remove();
+  nav = null;
+  $("drive").classList.remove("nav"); $("stopNav").hidden = true;
+  updateLinks();
+}
+$("stopNav").onclick = () => { stopNav(); toggleMenu(false); };
+
+async function navRoute(force) {
+  if (!nav || !last || nav.busy) return;
+  if (!force && Date.now() - nav.routedAt < 10000) return;
+  nav.busy = true; nav.routedAt = Date.now();
+  const from = { lat: last.lat, lon: last.lon };
+  if (last.kmh >= 10 && heading != null) { from.heading = Math.round(heading); from.heading_tolerance = 45; }
+  const req = { locations: [from, { lat: nav.dest.lat, lon: nav.dest.lon }], costing: cfg.mode,
+    language: "it-IT", units: "kilometers" };
+  try {
+    const r = await fetch("https://valhalla1.openstreetmap.de/route?json=" + encodeURIComponent(JSON.stringify(req)));
+    const j = await r.json();
+    if (!r.ok || !j.trip) throw new Error(j.error || r.status);
+    if (!nav) return;
+    const leg = j.trip.legs[0];
+    nav.shape = decode6(leg.shape);
+    nav.cum = [0];
+    for (let i = 1; i < nav.shape.length; i++) nav.cum.push(nav.cum[i - 1] + mDist(nav.shape[i - 1], nav.shape[i]));
+    nav.man = leg.maneuvers; nav.total = nav.cum[nav.cum.length - 1]; nav.time = j.trip.summary.time;
+    nav.seg = 0; nav.off = 0; nav.said = {};
+    if (nav.line) nav.line.remove();
+    nav.line = L.polyline(nav.shape, { color: "#0a84ff", weight: 7, opacity: .9 }).addTo(map);
+    me.setZIndexOffset(1000);
+    navUpdate(last);
+  } catch (e) {
+    if (nav) { $("manDist").textContent = "--"; $("manText").textContent = "Percorso non trovato. Riprovo…"; }
+  } finally { if (nav) nav.busy = false; }
+}
+
+// Punto del percorso più vicino: cerca vicino all'ultimo tratto, così non salta su strade parallele.
+function snap(p) {
+  const s = nav.shape; let best = { d: Infinity, i: 0, along: 0 };
+  const from = Math.max(0, nav.seg - 5), to = Math.min(s.length - 1, nav.seg + 80);
+  const kx = Math.cos(p.lat * Math.PI / 180);
+  for (let i = from; i < to; i++) {
+    const ax = s[i][1] * kx, ay = s[i][0], bx = s[i + 1][1] * kx, by = s[i + 1][0], px = p.lon * kx, py = p.lat;
+    const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+    const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+    const q = [ay + t * dy, (ax + t * dx) / kx];
+    const d = mDist([p.lat, p.lon], q);
+    if (d < best.d) best = { d, i, along: nav.cum[i] + t * (nav.cum[i + 1] - nav.cum[i]) };
+  }
+  return best;
+}
+
+function fmtDist(m) {
+  if (m < 1000) return (m < 100 ? Math.max(0, Math.round(m / 10) * 10) : Math.round(m / 50) * 50) + " m";
+  return (m / 1000).toFixed(m < 10000 ? 1 : 0).replace(".", ",") + " km";
+}
+
+function navUpdate(p) {
+  if (!nav.shape.length) return navRoute();
+  const sn = snap(p);
+  nav.seg = sn.i;
+  if (sn.d > 50) { if (++nav.off >= 3) { $("manText").textContent = "Ricalcolo…"; navRoute(); } }
+  else nav.off = 0;
+
+  const left = nav.total - sn.along;
+  if (left < 30) {
+    $("manDist").textContent = "Arrivato"; $("manText").textContent = nav.dest.name; drawManeuver({ type: 4 });
+    $("etaTime").textContent = "Arrivo " + new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }); $("etaLeft").textContent = "0 m";
+    if (!nav.said.end) { nav.said.end = 1; speak("Sei arrivato a destinazione"); setTimeout(() => nav && nav.said.end && stopNav(), 15000); }
+    return;
+  }
+  // prossima manovra: la prima che inizia più avanti della posizione attuale
+  let k = nav.man.findIndex(m => nav.cum[m.begin_shape_index] > sn.along + 5);
+  if (k < 0) k = nav.man.length - 1;
+  const m = nav.man[k], d = nav.cum[m.begin_shape_index] - sn.along;
+  $("manDist").textContent = fmtDist(d);
+  $("manText").textContent = m.instruction || "";
+  drawManeuver(m);
+  const eta = new Date(Date.now() + nav.time * 1000 * (left / nav.total));
+  $("etaTime").textContent = "Arrivo " + eta.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+  $("etaLeft").textContent = fmtDist(left);
+
+  // voce: avviso in anticipo e poi subito prima della manovra
+  const fast = p.kmh > 80, early = fast ? 1500 : 500, late = fast ? 400 : 120;
+  if (d < early && d > late * 1.5 && !nav.said[k + "a"]) { nav.said[k + "a"] = 1; speak("Tra " + fmtDist(d).replace(" m", " metri").replace(" km", " chilometri") + ", " + (m.verbal_transition_alert_instruction || m.instruction)); }
+  if (d < late && !nav.said[k + "b"]) { nav.said[k + "b"] = 1; speak(m.verbal_pre_transition_instruction || m.instruction); }
+}
+
+// Icona della manovra: freccia ruotata secondo il tipo Valhalla
+const TURN = { 9: 45, 10: 90, 11: 135, 12: 180, 13: -180, 14: -135, 15: -90, 16: -45, 18: 45, 19: -45, 20: 45, 21: -45, 23: 30, 24: -30, 37: 30, 38: -30 };
+function drawManeuver(m) {
+  const g = $("manShape"), c = "#0a84ff";
+  if (!m) { g.innerHTML = `<circle cx="24" cy="24" r="8" fill="${c}" opacity=".4"/>`; return; }
+  if ([4, 5, 6].includes(m.type)) { g.innerHTML = `<path d="M24 44s-13-14-13-23a13 13 0 0 1 26 0c0 9-13 23-13 23z" fill="${c}"/><circle cx="24" cy="21" r="5" fill="#15181d"/>`; return; }
+  if (m.type === 26 || m.type === 27) {
+    g.innerHTML = `<circle cx="24" cy="27" r="9" fill="none" stroke="${c}" stroke-width="5"/><path d="M24 18V4M16 11l8-8 8 8" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return;
+  }
+  const a = TURN[m.type] || 0;
+  g.innerHTML = `<g transform="rotate(${a} 24 30)"><path d="M24 44V12M13 22l11-11 11 11" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+}
+
 // ---------- Avvio ----------
+spUi(); updateLinks();
 initMap();
 $("startBtn").onclick = async () => {
   $("start").style.display = "none";
@@ -432,6 +706,7 @@ $("startBtn").onclick = async () => {
   } catch (e) {}
   navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   setTimeout(() => map.invalidateSize(), 300);
+  if (nav) navRoute(true);
   spRefresh();
   if (!spTimer) spTimer = setInterval(spRefresh, 5000);
 };

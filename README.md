@@ -10,11 +10,17 @@ Un cruscotto da auto per iPhone e Android, in orizzontale, che si apre come un'a
 
 | Riquadro | Contenuto |
 |---|---|
-| Grande | Mappa scura che ti segue, con una freccia nella direzione di marcia e lo zoom che si adatta alla velocità |
-| Piccolo in alto | Velocità GPS in km/h, direzione (N, NE…), comune attuale e temperatura |
-| Piccolo in basso | Orologio, data e tre tasti per aprire **Apple Music**, **Spotify** e **YouTube Music** |
+| Grande | Mappa scura che ti segue, con il percorso in blu quando navighi |
+| Piccolo in alto | Velocità GPS in km/h. Mentre navighi: prossima svolta, distanza, ora di arrivo e km mancanti |
+| Piccolo in basso | Orologio, data e la musica che scegli: Apple Music, Spotify o YouTube Music |
 
-Due tasti aprono il navigatore: **Apple Maps** e **Google Maps** su iPhone, **Google Maps** e **Waze** su Android.
+## Il menu (il pallino in alto a destra)
+
+- **Navigazione:** scrivi dove vai, scegli il risultato e parte la guida **svolta per svolta**, con la voce in italiano. Puoi scegliere **Auto** o **Moto**: il percorso cambia in base al mezzo. Se esci dal percorso, lo ricalcola da solo.
+- **Mappe esterne:** scegli quale app apre il tasto sulla mappa, **Apple Maps**, **Google Maps** o **Waze**. Se stai navigando, la destinazione passa direttamente all'app.
+- **Musica:** **Apple Music**, **Spotify** o **YouTube Music**. Con Spotify puoi collegare il tuo account per avere i comandi.
+
+Le scelte restano salvate sul telefono.
 
 ## Come installarlo su iPhone
 
@@ -51,15 +57,15 @@ Il Client ID resta salvato solo sul tuo telefono.
 ## Limiti
 
 - Apple Music e YouTube Music si possono solo aprire: né iOS né Android permettono a una pagina web di comandarli. Con Spotify Premium invece funzionano anche i comandi.
-- Non dà le indicazioni svolta per svolta: per quelle si usano i tasti del navigatore.
+- La navigazione non conosce il traffico e gli autovelox: per quelli usa Waze o Google Maps dal tasto sulla mappa.
 - La mappa ha il Nord in alto, ma la freccia gira con te.
 
 ## Privacy
 
-Non c'è nessun server e nessun tracciamento. Se colleghi Spotify, l'accesso resta salvato solo sul tuo telefono e la pagina parla direttamente con Spotify. La posizione resta sul telefono. Per meteo e comune vengono inviate solo le coordinate arrotondate a circa 1 km, a [Open-Meteo](https://open-meteo.com) e [BigDataCloud](https://www.bigdatacloud.com).
+Non c'è nessun server e nessun tracciamento. Se colleghi Spotify, l'accesso resta salvato solo sul tuo telefono e la pagina parla direttamente con Spotify. La posizione resta sul telefono. Per meteo e comune vengono inviate solo le coordinate arrotondate a circa 1 km, a [Open-Meteo](https://open-meteo.com) e [BigDataCloud](https://www.bigdatacloud.com). Per la navigazione, la ricerca va a [Photon](https://photon.komoot.io), con una posizione arrotondata, mentre partenza e destinazione vanno al server pubblico di [Valhalla](https://valhalla1.openstreetmap.de) di FOSSGIS.
 
 ## Crediti
 
-Mappa © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, © [CARTO](https://carto.com). Libreria [Leaflet](https://leafletjs.com).
+Mappa © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, © [CARTO](https://carto.com). Libreria [Leaflet](https://leafletjs.com). Percorsi [Valhalla](https://github.com/valhalla/valhalla), server pubblico di [FOSSGIS](https://www.fossgis.de). Ricerca [Photon](https://photon.komoot.io) di Komoot.
 
 ⚠️ Fissa il telefono a un supporto e non toccarlo mentre guidi.
