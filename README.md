@@ -10,7 +10,7 @@ Un cruscotto da auto per iPhone e Android, in orizzontale, che si apre come un'a
 
 | Riquadro | Contenuto |
 |---|---|
-| Grande | Mappa scura che ti segue, con il percorso in blu quando navighi |
+| Grande | Mappa vettoriale scura che ti segue e **gira nella direzione di marcia**, con il percorso in blu quando navighi |
 | Piccolo in alto | Velocità GPS in km/h. Mentre navighi: prossima svolta, distanza, ora di arrivo e km mancanti |
 | Piccolo in basso | Orologio, data e la musica che scegli: Apple Music, Spotify o YouTube Music |
 
@@ -58,7 +58,6 @@ Il Client ID resta salvato solo sul tuo telefono.
 
 - Apple Music e YouTube Music si possono solo aprire: né iOS né Android permettono a una pagina web di comandarli. Con Spotify Premium invece funzionano anche i comandi.
 - La navigazione non conosce il traffico e gli autovelox: per quelli usa Waze o Google Maps dal tasto sulla mappa.
-- La mappa ha il Nord in alto, ma la freccia gira con te.
 
 ## Privacy
 
@@ -66,6 +65,6 @@ Non c'è nessun server e nessun tracciamento. Se colleghi Spotify, l'accesso res
 
 ## Crediti
 
-Mappa © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Libreria [Leaflet](https://leafletjs.com). Percorsi [Valhalla](https://github.com/valhalla/valhalla), server pubblico di [FOSSGIS](https://www.fossgis.de). Ricerca [Photon](https://photon.komoot.io) di Komoot.
+Mappa vettoriale [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org), dati © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Libreria [MapLibre GL JS](https://maplibre.org). Percorsi [Valhalla](https://github.com/valhalla/valhalla), server pubblico di [FOSSGIS](https://www.fossgis.de). Ricerca [Photon](https://photon.komoot.io) di Komoot.
 
 ⚠️ Fissa il telefono a un supporto e non toccarlo mentre guidi.
