@@ -19,6 +19,7 @@
 
   // Mappa di prova: stessi simboli del cruscotto vero, presi dalla sorgente "pois" finta
   window.minimalStyle = () => {
+    baseLayers = map.getStyle().layers.filter(l => l.type !== "background");
     addPoiIcons();
     for (const k in POI) addPoiLayer(k, "pois", null, ["==", ["get", "cat"], k]);
     applyPoi();

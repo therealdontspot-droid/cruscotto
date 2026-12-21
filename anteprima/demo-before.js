@@ -27,11 +27,15 @@
       roads: { type: "geojson", data: { type: "FeatureCollection", features: roads.map(r => ({ type: "Feature",
         properties: { class: r.cls, name: r.name, ref: r.ref || "" },
         geometry: { type: "LineString", coordinates: r.pts.map(([a, b]) => [b, a]) } })) } },
+      area: { type: "geojson", data: { type: "FeatureCollection", features: [
+        { type: "Feature", properties: { k: "water" }, geometry: { type: "Polygon", coordinates: [[[C.lon - 4 * DLON, C.lat + 2.2 * DLAT], [C.lon - 1.2 * DLON, C.lat + 2.2 * DLAT], [C.lon - 1.2 * DLON, C.lat + 3.8 * DLAT], [C.lon - 4 * DLON, C.lat + 3.8 * DLAT], [C.lon - 4 * DLON, C.lat + 2.2 * DLAT]]] } },
+        { type: "Feature", properties: { k: "park" }, geometry: { type: "Polygon", coordinates: [[[C.lon + .2 * DLON, C.lat - 2.8 * DLAT], [C.lon + 2.8 * DLON, C.lat - 2.8 * DLAT], [C.lon + 2.8 * DLON, C.lat - 1.2 * DLAT], [C.lon + .2 * DLON, C.lat - 1.2 * DLAT], [C.lon + .2 * DLON, C.lat - 2.8 * DLAT]]] } } ] } },
       pois: { type: "geojson", data: { type: "FeatureCollection", features: pois.map(p => ({ type: "Feature",
         properties: { cat: p.cat, name: p.name }, geometry: { type: "Point", coordinates: [p.lon, p.lat] } })) } } },
     layers: [
       { id: "bg", type: "background", paint: { "background-color": "#16191e" } },
-      { id: "blocks", type: "background", paint: { "background-color": "#16191e" } },
+      { id: "water", type: "fill", source: "area", filter: ["==", ["get", "k"], "water"], paint: { "fill-color": "#0f2233" } },
+      { id: "park", type: "fill", source: "area", filter: ["==", ["get", "k"], "park"], paint: { "fill-color": "#16261c" } },
       { id: "roads", type: "line", source: "roads", layout: { "line-cap": "round" },
         paint: { "line-color": ["match", ["get", "class"], "motorway", "#3f5a4b", "primary", "#3b4552", "#2b3139"],
           "line-width": ["interpolate", ["linear"], ["zoom"], 12, ["match", ["get", "class"], "minor", 1, 2.5], 17, ["match", ["get", "class"], "minor", 9, 16]] } },

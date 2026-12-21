@@ -231,14 +231,19 @@
       <button data-v="vector">Cruscotto</button><button data-v="waze">Waze live</button>
     </div>
     <p class="menuNote">Waze live mostra traffico, incidenti e segnalazioni. Si aggiorna a scatti mentre ti muovi e non mostra il percorso del cruscotto.</p>
+    <h2>Dettaglio</h2>
+    <div class="seg" id="segDetail">
+      <button data-v="roads">Solo strade</button><button data-v="full">Completa</button>
+    </div>
     <h2>Luoghi sulla mappa</h2>
     <div class="toggles" id="poiToggles">
       <button data-p="fuel"><i style="background:#ff9f0a"></i>⛽ Benzinai</button>
       <button data-p="bar"><i style="background:#c08a4a"></i>☕ Bar e tabacchi</button>
       <button data-p="food"><i style="background:#ff453a"></i>🍽️ Ristoranti</button>
       <button data-p="hotel"><i style="background:#bf5af2"></i>🛏️ Hotel</button>
+      <button data-p="refs"><i style="background:#1f8b4c"></i>🛣️ Numeri strade</button>
     </div>
-    <p class="menuNote">Le strade mostrano sempre il loro numero (A4, SS33…). I luoghi compaiono avvicinando la mappa.</p>
+    <p class="menuNote">I numeri delle strade sono A4, SS33… I luoghi compaiono avvicinando la mappa.</p>
   </section>
 
   <section data-tab="nav">
@@ -342,6 +347,7 @@ function addPoiLayer(k, source, sourceLayer, filter) {
     layout: { "icon-image": "poi-icon-" + k, "icon-size": ["interpolate", ["linear"], ["zoom"], 13, .6, 16, 1],
       "icon-allow-overlap": false, "icon-padding": 2 } }, sourceLayer ? { "source-layer": sourceLayer } : {}));
 }
+let baseLayers = [];   // layer dello stile base, accesi o spenti da "Dettaglio"
 let vSrc = null, font = ["Noto Sans Regular"], fontBold = ["Noto Sans Bold"];
 function minimalStyle() {
   const st = map.getStyle();
@@ -354,6 +360,7 @@ function minimalStyle() {
     const sl = l["source-layer"];
     if (sl === "poi" || sl === "housenumber" || sl === "aerodrome_label" || (sl === "transportation_name" && l.layout && l.layout["text-field"] && /ref/.test(JSON.stringify(l.layout["text-field"]))))
       map.setLayoutProperty(l.id, "visibility", "none");
+    else if (l.type !== "background") baseLayers.push(l);   // layer dello stile che "Completa" mostra
   }
   // numero della strada: verde per le autostrade, blu per statali e provinciali
   map.addLayer({ id: "road-ref", type: "symbol", source: vSrc, "source-layer": "transportation_name", minzoom: 8,
@@ -377,6 +384,15 @@ function minimalStyle() {
 function applyPoi() {
   for (const k in POI) for (const id of ["poi-" + k, "poi-" + k + "-name"])
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", cfg.poi[k] ? "visible" : "none");
+  if (map.getLayer("road-ref")) map.setLayoutProperty("road-ref", "visibility", cfg.poi.refs ? "visible" : "none");
+  applyDetail();
+}
+// "Solo strade": restano lo sfondo e le linee delle strade; niente acqua, edifici, parchi, nomi
+function applyDetail() {
+  for (const l of baseLayers) if (map.getLayer(l.id)) {
+    const road = l.type === "line" && (l["source-layer"] === "transportation" || l.id === "roads");
+    map.setLayoutProperty(l.id, "visibility", cfg.detail === "full" || road ? "visible" : "none");
+  }
 }
 
 // Strada su cui ti trovi: legge il numero (o il nome) dalla mappa sotto la tua posizione
@@ -492,7 +508,7 @@ async function maybeWeather(p) {
 // ---------- Impostazioni (salvate sul telefono) ----------
 const ANDROID = /Android/i.test(navigator.userAgent);
 const cfg = Object.assign({ mapType: "vector", music: "apple", mode: "auto", voice: "on", tab: "nav",
-  poi: { fuel: true, bar: true, food: true, hotel: true } },
+  detail: "roads", poi: { fuel: true, bar: true, food: true, hotel: true, refs: true } },
   JSON.parse(localStorage.getItem("cfg") || "{}"));
 const saveCfg = () => localStorage.setItem("cfg", JSON.stringify(cfg));
 
@@ -684,6 +700,8 @@ function seg(id, key, after) {
   paint();
 }
 seg("segMapType", "mapType", applyMapType);
+if (cfg.poi.refs === undefined) cfg.poi.refs = true;
+seg("segDetail", "detail", applyDetail);
 // schede del menu
 function showTab(t) {
   cfg.tab = t; saveCfg(); $("menu").dataset.tab = t;
