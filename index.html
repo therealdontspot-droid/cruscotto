@@ -118,12 +118,13 @@
     margin: 18px 0 8px; font-weight: 600; }
   #menu h2:first-child { margin-top: 4px; }
   .tabs { margin-right: 44px; margin-bottom: 14px; }
-  .tabs button { white-space: nowrap; }
   #menu section { display: none; }
   #menu[data-tab="map"] [data-tab="map"], #menu[data-tab="nav"] [data-tab="nav"],
   #menu[data-tab="music"] [data-tab="music"], #menu[data-tab="panels"] [data-tab="panels"] { display: block; }
-  .tabs button { font-size: 14px; }
-  .slot button, #segZoom button { font-size: 14px; }
+  /* 4 schede uguali che stanno sempre dentro la barra (id: vince sullo stile generico .seg) */
+  #tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  #tabs button { font-size: 13px; padding: 0 2px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #menu .slot button, #segZoom button { font-size: 14px; min-width: 0; padding: 0 2px; white-space: nowrap; }
 
   /* Riquadro Indicazioni */
   #navBox { display: flex; flex-direction: column; justify-content: space-between; padding: 14px 16px; }
