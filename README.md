@@ -66,6 +66,6 @@ Non c'è nessun server e nessun tracciamento. Se colleghi Spotify, l'accesso res
 
 ## Crediti
 
-Mappa © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, © [CARTO](https://carto.com). Libreria [Leaflet](https://leafletjs.com). Percorsi [Valhalla](https://github.com/valhalla/valhalla), server pubblico di [FOSSGIS](https://www.fossgis.de). Ricerca [Photon](https://photon.komoot.io) di Komoot.
+Mappa © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Libreria [Leaflet](https://leafletjs.com). Percorsi [Valhalla](https://github.com/valhalla/valhalla), server pubblico di [FOSSGIS](https://www.fossgis.de). Ricerca [Photon](https://photon.komoot.io) di Komoot.
 
 ⚠️ Fissa il telefono a un supporto e non toccarlo mentre guidi.
