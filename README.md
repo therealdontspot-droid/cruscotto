@@ -10,16 +10,16 @@ Un cruscotto da auto per iPhone e Android, in orizzontale, che si apre come un'a
 
 | Riquadro | Contenuto |
 |---|---|
-| Grande | Mappa vettoriale scura che ti segue e **gira nella direzione di marcia**, con il percorso in blu quando navighi |
-| Piccolo in alto | Velocità GPS in km/h. Mentre navighi: prossima svolta, distanza, ora di arrivo e km mancanti |
+| Grande | Mappa vettoriale scura e minimalista (solo numeri delle strade e i luoghi che scegli) che ti segue e **gira nella direzione di marcia**, con il percorso in blu quando navighi |
+| Piccolo in alto | Velocità GPS in km/h, la **strada su cui sei** (A4, SS33…) e il comune. Mentre navighi: prossima svolta, distanza, ora di arrivo e km mancanti |
 | Piccolo in basso | Orologio, data e la musica che scegli: Apple Music, Spotify o YouTube Music |
 
 ## Il menu (il pallino in alto a destra)
 
 Il menu ha tre schede:
 
-- **🗺️ Mappa:** scegli tra **Cruscotto**, la mappa vettoriale scura che gira con te, e **Waze live**, la mappa ufficiale di Waze con traffico, incidenti e segnalazioni. Waze live si aggiorna a scatti e non mostra il percorso.
-- **🧭 Naviga:** scrivi dove vai e parte la guida **svolta per svolta**, con la voce in italiano, in modalità **Auto** o **Moto**. Se esci dal percorso, lo ricalcola da solo. Sotto ci sono i tasti **Apple Maps**, **Google Maps** e **Waze**: se stai navigando, aprono l'app con la stessa destinazione.
+- **🗺️ Mappa:** scegli tra **Cruscotto**, la mappa vettoriale scura e minimalista che gira con te, e **Waze live**, la mappa ufficiale di Waze con traffico, incidenti e segnalazioni. Waze live si aggiorna a scatti e non mostra il percorso. Sotto puoi accendere o spegnere i luoghi sulla mappa: ⛽ **Benzinai**, ☕ **Bar e tabacchi**, 🍽️ **Ristoranti** e 🛏️ **Hotel**.
+- **🧭 Naviga:** in alto ci sono le **destinazioni salvate**: 🏠 **Casa**, 💼 **Lavoro** e le tue. Toccane una non ancora impostata e cerca l'indirizzo per salvarlo. Per salvare qualsiasi risultato con un nome, premi ☆. Con **Modifica** puoi toglierle. Poi scrivi dove vai e parte la guida **svolta per svolta**, con la voce in italiano, in modalità **Auto** o **Moto**. Se esci dal percorso, lo ricalcola da solo. Sotto ci sono i tasti **Apple Maps**, **Google Maps** e **Waze**: se stai navigando, aprono l'app con la stessa destinazione.
 - **🎵 Musica:** scegli **Apple Music**, **Spotify** o **YouTube Music**. Con Spotify puoi collegare il tuo account per avere i comandi.
 
 Le scelte restano salvate sul telefono.
