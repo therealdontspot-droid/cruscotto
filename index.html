@@ -357,7 +357,6 @@ function minimalStyle() {
   applyPoi();
 }
 function applyPoi() {
-  if (!vSrc) return;
   for (const k in POI) for (const id of ["poi-" + k, "poi-" + k + "-name"])
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", cfg.poi[k] ? "visible" : "none");
 }
