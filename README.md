@@ -24,7 +24,7 @@ Il menu ha quattro schede:
 
 - **🧩 Riquadri:** scegli cosa mettere nei due riquadri a destra: **Velocità**, **Indicazioni**, **Musica** o **Meteo**. Il meteo mostra la temperatura, la percepita, la minima e la massima e le prossime ore con la probabilità di pioggia (dati Open-Meteo).
 
-In **🧭 Naviga** puoi anche scegliere lo **zoom in navigazione** attorno alla tua freccia: Vicinissimo, Vicino, Auto o Lontano.
+In **🧭 Naviga** puoi anche scegliere lo **zoom in navigazione** attorno alla tua freccia: Vicinissimo, Vicino, Auto o Lontano. Durante la navigazione puoi cambiarlo al volo con i tasti ＋ e － sulla mappa.
 
 Le scelte restano salvate sul telefono.
 

@@ -44,6 +44,15 @@
     background: rgba(21,24,29,.92); color: var(--ink); font: 600 17px -apple-system, system-ui;
     height: 48px; padding: 0 18px; display: flex; align-items: center; justify-content: center; gap: 8px; }
   #recenter { left: 12px; bottom: 12px; display: none; }
+  /* Zoom rapido: solo durante la navigazione */
+  #zoomBtns { position: absolute; z-index: 500; right: 12px; top: 50%; transform: translateY(-50%);
+    display: none; flex-direction: column; align-items: center; gap: 6px; }
+  #mapPanel.navOn #zoomBtns { display: flex; }
+  #mapPanel.waze #zoomBtns { display: none; }
+  #zoomBtns button { width: 52px; height: 52px; border-radius: 50%; border: 0; background: rgba(21,24,29,.92);
+    color: var(--ink); font: 600 26px -apple-system, system-ui; }
+  #zoomLbl { font-size: 12px; font-weight: 600; color: var(--dim); background: rgba(21,24,29,.92);
+    border-radius: 8px; padding: 2px 6px; }
 
   /* Pannello guida */
   #drive { display: grid; grid-template-rows: 1fr auto; padding: 14px 18px; }
@@ -210,6 +219,7 @@
     <div id="map"></div>
     <iframe id="waze" title="Mappa live di Waze" allow="geolocation"></iframe>
     <button class="mapBtn" id="recenter">◎ Centra</button>
+    <div id="zoomBtns"><button data-z="0.5" aria-label="Avvicina">＋</button><span id="zoomLbl">Auto</span><button data-z="-0.5" aria-label="Allontana">－</button></div>
   </div>
 
   <div class="panel" id="drive">
@@ -801,6 +811,7 @@ function applyPanels() {
   cfg.slots.forEach((k, i) => { const el = $(PANELS[k][0]); el.style.display = ""; el.style.gridRow = String(i + 1); el.style.gridColumn = "2"; });
   // la velocità mostra anche le svolte solo se il riquadro Indicazioni non c'è
   $("drive").classList.toggle("nav", !!nav && !cfg.slots.includes("nav"));
+  $("mapPanel").classList.toggle("navOn", !!nav);
   $("navBox").classList.toggle("idle", !nav);
   if (!nav) renderQuickPlaces();
   document.querySelectorAll(".slot").forEach(box => box.querySelectorAll("button").forEach(b =>
@@ -834,7 +845,20 @@ function renderQuickPlaces() {
   s.onclick = e => { e.stopPropagation(); showTab("nav"); toggleMenu(true); setTimeout(() => $("dest").focus(), 300); };
   box.appendChild(s);
 }
-seg("segZoom", "zoom", () => { if (nav && last) centerOn(last, true); });
+seg("segZoom", "zoom", () => { showZoom(); if (nav && last) centerOn(last, true); });
+// Tasti ＋ e － sulla mappa: mezzo livello per tocco, tra -2 e +2.5 rispetto ad Auto
+const ZOOM_NAMES = { "1.5": "Vicinissimo", "0.75": "Vicino", "0": "Auto", "-1.25": "Lontano" };
+function showZoom() {
+  const z = +cfg.zoom;
+  $("zoomLbl").textContent = ZOOM_NAMES[String(z)] || (z > 0 ? "+" : "") + z.toFixed(1).replace(".", ",");
+  $("segZoom").querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.v === z));
+}
+$("zoomBtns").querySelectorAll("button").forEach(b => b.onclick = e => {
+  e.stopPropagation();
+  cfg.zoom = String(Math.max(-2, Math.min(2.5, Math.round((+cfg.zoom + +b.dataset.z) * 4) / 4)));
+  saveCfg(); showZoom(); if (last) centerOn(last, true);
+});
+showZoom();
 
 $("poiToggles").querySelectorAll("button").forEach(b => {
   const paint = () => b.classList.toggle("on", !!cfg.poi[b.dataset.p]);
