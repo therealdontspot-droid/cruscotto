@@ -33,15 +33,30 @@ Aperto dall'icona va a schermo intero, senza barre di Safari, e lo schermo resta
 
 Su Android il cruscotto si blocca da solo in orizzontale.
 
+## Spotify: brano in corso e comandi (facoltativo)
+
+Con **Spotify Premium** il riquadro musica mostra copertina, titolo e artista, e ha i tasti ⏮ ⏯ ⏭. Funziona su iPhone e Android.
+
+**Da fare una volta sola (5 minuti):**
+1. Vai su [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) e accedi con il tuo account Spotify.
+2. Premi **Create app** e compila i campi:
+   - Nome e descrizione: quello che vuoi, per esempio "Cruscotto".
+   - **Redirect URI**: `https://therealdontspot-droid.github.io/cruscotto/` (copialo esatto, con la `/` finale), poi premi **Add**.
+   - In "Which API/SDKs" spunta **Web API**.
+3. Salva, apri l'app che hai creato, vai in **Settings** e copia il **Client ID**.
+4. Nel cruscotto premi **Collega Spotify**, incolla il Client ID e accetta.
+
+Il Client ID resta salvato solo sul tuo telefono.
+
 ## Limiti
 
-- Non mette in pausa la musica e non cambia canzone: né iOS né Android lo permettono a una pagina web.
+- Apple Music e YouTube Music si possono solo aprire: né iOS né Android permettono a una pagina web di comandarli. Con Spotify Premium invece funzionano anche i comandi.
 - Non dà le indicazioni svolta per svolta: per quelle si usano i tasti del navigatore.
 - La mappa ha il Nord in alto, ma la freccia gira con te.
 
 ## Privacy
 
-Non c'è nessun server, nessun account e nessun tracciamento. La posizione resta sul telefono. Per meteo e comune vengono inviate solo le coordinate arrotondate a circa 1 km, a [Open-Meteo](https://open-meteo.com) e [BigDataCloud](https://www.bigdatacloud.com).
+Non c'è nessun server e nessun tracciamento. Se colleghi Spotify, l'accesso resta salvato solo sul tuo telefono e la pagina parla direttamente con Spotify. La posizione resta sul telefono. Per meteo e comune vengono inviate solo le coordinate arrotondate a circa 1 km, a [Open-Meteo](https://open-meteo.com) e [BigDataCloud](https://www.bigdatacloud.com).
 
 ## Crediti
 

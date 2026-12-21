@@ -69,6 +69,25 @@
     background: #1f242b; font-size: 15px; font-weight: 600; border-top: 4px solid var(--c); }
   .mBtn svg { width: 26px; height: 26px; }
 
+  /* Spotify collegato: brano in corso + comandi */
+  .spOnly { display: none !important; }
+  #music.sp .spOnly { display: flex !important; }
+  #music.sp .noSp { display: none !important; }
+  #music.sp #clock { font-size: 24px; }
+  #music.sp .musicRow { grid-template-columns: 1fr 1.25fr 1fr .8fr .8fr; gap: 6px; }
+  #music.sp .mBtn { height: 56px; font-size: 0; gap: 0; }
+  .ctl { border: 0; border-top: 4px solid transparent; }
+  .ctl svg { width: 30px !important; height: 30px !important; }
+  .spNow { align-items: center; gap: 12px; text-decoration: none; color: var(--ink); min-width: 0; }
+  #spCover { width: 52px; height: 52px; border-radius: 10px; background: #1f242b; object-fit: cover; flex: none; }
+  .spText { min-width: 0; flex: 1; }
+  #spTitle { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #spArtist { font-size: 15px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .startBtns { display: flex; gap: 12px; align-items: center; }
+  #spLink { border: 2px solid #1db954; border-radius: 18px; background: none; color: #1db954;
+    font: 700 18px -apple-system, system-ui; height: 64px; padding: 0 24px; }
+  #spMsg { font-size: 15px; min-height: 20px; }
+
   /* Avvio e rotazione */
   .overlay { position: fixed; inset: 0; z-index: 1000; background: var(--bg);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
@@ -109,9 +128,16 @@
 
   <div class="panel" id="music">
     <div class="clock"><span id="clock">--:--</span><span id="date"></span></div>
+    <a class="spNow spOnly" id="spNow" href="spotify://">
+      <img id="spCover" alt="">
+      <div class="spText"><div id="spTitle">Spotify</div><div id="spArtist">Niente in riproduzione</div></div>
+    </a>
     <div class="musicRow">
+      <button class="mBtn ctl spOnly" data-cmd="previous" aria-label="Brano precedente"><svg viewBox="0 0 24 24" fill="#f2f4f7"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="mBtn ctl spOnly" id="spPlay" aria-label="Play o pausa"><svg viewBox="0 0 24 24" fill="#f2f4f7"><path id="spPlayIcon" d="M7 4v16l13-8z"/></svg></button>
+      <button class="mBtn ctl spOnly" data-cmd="next" aria-label="Brano successivo"><svg viewBox="0 0 24 24" fill="#f2f4f7"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
       <a class="mBtn" id="mApple" style="--c:#fc3c44"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12" stroke="#fc3c44" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="#fc3c44"/><circle cx="17.5" cy="16" r="2.8" fill="#fc3c44"/></svg>Apple</a>
-      <a class="mBtn" id="mSpotify" style="--c:#1db954"><svg viewBox="0 0 24 24" fill="none" stroke="#1db954" stroke-width="2.2" stroke-linecap="round"><path d="M5 9c4.5-1.5 9.5-1 14 1.5"/><path d="M6 13c3.8-1.1 7.8-.7 11.3 1.2"/><path d="M7 16.8c3-.8 6-.5 8.6.9"/></svg>Spotify</a>
+      <a class="mBtn noSp" id="mSpotify" style="--c:#1db954"><svg viewBox="0 0 24 24" fill="none" stroke="#1db954" stroke-width="2.2" stroke-linecap="round"><path d="M5 9c4.5-1.5 9.5-1 14 1.5"/><path d="M6 13c3.8-1.1 7.8-.7 11.3 1.2"/><path d="M7 16.8c3-.8 6-.5 8.6.9"/></svg>Spotify</a>
       <a class="mBtn" id="mYouTube" style="--c:#ff0033"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#ff0033" stroke-width="2"/><path d="M10 8.5v7l6-3.5z" fill="#ff0033"/></svg>YT Music</a>
     </div>
   </div>
@@ -120,7 +146,11 @@
 <div class="overlay" id="start">
   <h1>Cruscotto</h1>
   <p>Telefono sul supporto, in orizzontale. Premi Avvia e consenti posizione e bussola.</p>
-  <button id="startBtn">Avvia</button>
+  <div class="startBtns">
+    <button id="startBtn">Avvia</button>
+    <button id="spLink">Collega Spotify</button>
+  </div>
+  <p id="spMsg"></p>
 </div>
 
 <div class="overlay" id="rotate">
@@ -269,6 +299,123 @@ function tick() {
 }
 setInterval(tick, 10000); tick();
 
+// ---------- Spotify (serve Premium) ----------
+// Ognuno usa il proprio Client ID, creato su developer.spotify.com: resta salvato solo su questo telefono.
+const SP_SCOPES = "user-read-playback-state user-modify-playback-state user-read-currently-playing";
+const SP_REDIRECT = location.origin + location.pathname;
+const PLAY_D = "M7 4v16l13-8z", PAUSE_D = "M6 4h4v16H6zM14 4h4v16h-4z";
+let spTimer = null, spPlaying = false;
+
+const spStore = {
+  get: () => { try { return JSON.parse(localStorage.getItem("sp_tokens")); } catch (e) { return null; } },
+  set: t => localStorage.setItem("sp_tokens", JSON.stringify(t)),
+  clear: () => localStorage.removeItem("sp_tokens"),
+};
+const spClientId = () => localStorage.getItem("sp_client_id");
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const randStr = n => b64url(crypto.getRandomValues(new Uint8Array(n))).slice(0, n);
+
+async function spLogin() {
+  let id = spClientId();
+  if (!id) {
+    id = (prompt("Incolla il Client ID della tua app Spotify (developer.spotify.com → Dashboard):") || "").trim();
+    if (!/^[0-9a-f]{32}$/i.test(id)) { if (id) alert("Il Client ID è di 32 caratteri, lettere e numeri. Riprova."); return; }
+    localStorage.setItem("sp_client_id", id);
+  }
+  const verifier = randStr(64), state = randStr(16);
+  localStorage.setItem("sp_verifier", verifier);   // localStorage: la web app sulla Home non condivide la sessione con Safari
+  localStorage.setItem("sp_state", state);
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  location.assign("https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    client_id: id, response_type: "code", redirect_uri: SP_REDIRECT, state, scope: SP_SCOPES,
+    code_challenge_method: "S256", code_challenge: challenge,
+  }));
+}
+
+async function spToken(body) {
+  const r = await fetch("https://accounts.spotify.com/api/token", { method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || r.status), { code: j.error });
+  return j;
+}
+function spSave(j, oldRefresh) {
+  spStore.set({ access: j.access_token, refresh: j.refresh_token || oldRefresh, exp: Date.now() + (j.expires_in - 60) * 1000 });
+}
+
+async function spCallback() {   // al ritorno da Spotify
+  const q = new URLSearchParams(location.search);
+  if (!q.has("code") && !q.has("error")) return;
+  history.replaceState(null, "", SP_REDIRECT);
+  const verifier = localStorage.getItem("sp_verifier"), state = localStorage.getItem("sp_state");
+  localStorage.removeItem("sp_verifier"); localStorage.removeItem("sp_state");
+  if (q.has("error")) { $("spMsg").textContent = "Spotify: accesso annullato."; return; }
+  if (!verifier || q.get("state") !== state) { $("spMsg").textContent = "Collegamento non verificato: riprova da qui."; return; }
+  try {
+    spSave(await spToken({ client_id: spClientId(), grant_type: "authorization_code", code: q.get("code"),
+      redirect_uri: SP_REDIRECT, code_verifier: verifier }));
+    $("spMsg").textContent = "Spotify collegato ✓";
+  } catch (e) { $("spMsg").textContent = "Spotify non ha accettato il collegamento (" + e.message + ")."; }
+}
+
+async function spAccess() {
+  const t = spStore.get();
+  if (!t) return null;
+  if (Date.now() < t.exp) return t.access;
+  try { spSave(await spToken({ client_id: spClientId(), grant_type: "refresh_token", refresh_token: t.refresh }), t.refresh); }
+  catch (e) { if (e.code === "invalid_grant" || e.code === "invalid_client") { spStore.clear(); spUi(); } return null; }
+  return spStore.get().access;
+}
+
+async function spApi(method, path) {
+  const tok = await spAccess();
+  if (!tok) return null;
+  return fetch("https://api.spotify.com/v1/me/player" + path, { method, headers: { Authorization: "Bearer " + tok } });
+}
+
+function spUi() {
+  $("music").classList.toggle("sp", !!spStore.get());
+  $("spLink").textContent = spStore.get() ? "Scollega Spotify" : "Collega Spotify";
+}
+function spShow(title, artist, cover) {
+  $("spTitle").textContent = title; $("spArtist").textContent = artist;
+  if (cover) $("spCover").src = cover; else $("spCover").removeAttribute("src");
+  $("spPlayIcon").setAttribute("d", spPlaying ? PAUSE_D : PLAY_D);
+}
+
+async function spRefresh() {
+  if (!spStore.get() || document.visibilityState !== "visible") return;
+  try {
+    const r = await spApi("GET", "?additional_types=episode");
+    if (!r) return;
+    if (r.status === 204) { spPlaying = false; return spShow("Spotify", "Niente in riproduzione", null); }
+    if (!r.ok) return;
+    const p = await r.json(), it = p.item || {};
+    spPlaying = !!p.is_playing;
+    const imgs = (it.album || it.show || {}).images || [];
+    spShow(it.name || "Spotify", (it.artists || []).map(a => a.name).join(", ") || (it.show || {}).name || "",
+      (imgs[imgs.length - 2] || imgs[0] || {}).url);
+  } catch (e) {}
+}
+
+async function spCommand(cmd) {
+  const routes = { next: ["POST", "/next"], previous: ["POST", "/previous"], play: ["PUT", "/play"], pause: ["PUT", "/pause"] };
+  const r = await spApi(...routes[cmd]).catch(() => null);
+  if (r && r.status === 404) spShow("Spotify", "Apri Spotify e avvia un brano", null);
+  else if (r && r.status === 403) spShow("Spotify", "Serve Spotify Premium", null);
+  setTimeout(spRefresh, 600);
+}
+
+document.querySelectorAll("[data-cmd]").forEach(b => b.onclick = () => spCommand(b.dataset.cmd));
+$("spPlay").onclick = () => { spPlaying = !spPlaying; $("spPlayIcon").setAttribute("d", spPlaying ? PAUSE_D : PLAY_D); spCommand(spPlaying ? "play" : "pause"); };
+$("spNow").href = LINKS.mSpotify;
+$("spLink").onclick = () => {
+  if (spStore.get()) { spStore.clear(); spUi(); $("spMsg").textContent = "Spotify scollegato."; }
+  else spLogin();
+};
+document.addEventListener("visibilitychange", spRefresh);
+spCallback().then(spUi);
+
 // ---------- Avvio ----------
 initMap();
 $("startBtn").onclick = async () => {
@@ -285,6 +432,8 @@ $("startBtn").onclick = async () => {
   } catch (e) {}
   navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   setTimeout(() => map.invalidateSize(), 300);
+  spRefresh();
+  if (!spTimer) spTimer = setInterval(spRefresh, 5000);
 };
 addEventListener("resize", () => setTimeout(() => map.invalidateSize(), 300));
 </script>
