@@ -32,7 +32,10 @@
 
   .panel { background: var(--panel); border-radius: 22px; overflow: hidden; position: relative; }
   #mapPanel { grid-row: 1 / 3; }
-  #map { position: absolute; inset: 0; background: #0e1116; }
+  #map, #waze { position: absolute; inset: 0; background: #0e1116; }
+  #waze { border: 0; width: 100%; height: 100%; display: none; }
+  #mapPanel.waze #waze { display: block; }
+  #mapPanel.waze #map, #mapPanel.waze #recenter { visibility: hidden; }
   .maplibregl-ctrl-attrib { background: rgba(0,0,0,.5) !important; color: #777 !important; font-size: 9px !important; }
   .maplibregl-ctrl-attrib a { color: #999 !important; }
   .maplibregl-ctrl-attrib-button { filter: invert(1); opacity: .5; }
@@ -41,7 +44,6 @@
     background: rgba(21,24,29,.92); color: var(--ink); font: 600 17px -apple-system, system-ui;
     height: 48px; padding: 0 18px; display: flex; align-items: center; justify-content: center; gap: 8px; }
   #recenter { left: 12px; bottom: 12px; display: none; }
-  #navExt { right: 12px; bottom: 12px; text-decoration: none; }
 
   /* Pannello guida */
   #drive { display: grid; grid-template-rows: 1fr auto; padding: 14px 18px; }
@@ -115,6 +117,14 @@
   #menu h2 { font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: .5px;
     margin: 18px 0 8px; font-weight: 600; }
   #menu h2:first-child { margin-top: 4px; }
+  .tabs { margin-right: 44px; margin-bottom: 14px; }
+  .tabs button { white-space: nowrap; }
+  #menu section { display: none; }
+  #menu[data-tab="map"] [data-tab="map"], #menu[data-tab="nav"] [data-tab="nav"],
+  #menu[data-tab="music"] [data-tab="music"] { display: block; }
+  .extRow { display: flex; gap: 6px; }
+  .ext { display: flex; align-items: center; justify-content: center; text-decoration: none; margin-top: 0; font-size: 15px; }
+  .ext[hidden] { display: none; }
   .seg { display: flex; gap: 6px; background: #12151a; border-radius: 14px; padding: 4px; }
   .seg button { flex: 1; height: 44px; border: 0; border-radius: 11px; background: none; color: var(--dim);
     font: 600 15px -apple-system, system-ui; }
@@ -150,8 +160,8 @@
 <div id="app">
   <div class="panel" id="mapPanel">
     <div id="map"></div>
+    <iframe id="waze" title="Mappa live di Waze" allow="geolocation"></iframe>
     <button class="mapBtn" id="recenter">◎ Centra</button>
-    <a class="mapBtn" id="navExt" href="#">Apri in Maps</a>
   </div>
 
   <div class="panel" id="drive">
@@ -193,28 +203,41 @@
 
 <button id="dot" aria-label="Menu"></button>
 <div id="menu">
-  <h2>Navigazione</h2>
-  <input id="dest" type="search" placeholder="Dove vai?" autocomplete="off" enterkeyhint="search">
-  <div id="results"></div>
-  <div class="seg" id="segMode" style="margin-top:8px">
-    <button data-v="auto">🚗 Auto</button><button data-v="motorcycle">🏍️ Moto</button>
-  </div>
-  <div class="seg" id="segVoice" style="margin-top:6px">
-    <button data-v="on">🔊 Voce</button><button data-v="off">🔇 Muto</button>
-  </div>
-  <button class="menuBtn" id="stopNav" hidden>Termina navigazione</button>
-
-  <h2>Mappe esterne</h2>
-  <div class="seg" id="segMaps">
-    <button data-v="apple">Apple Maps</button><button data-v="google">Google Maps</button><button data-v="waze">Waze</button>
+  <div class="seg tabs" id="tabs">
+    <button data-t="map">🗺️ Mappa</button><button data-t="nav">🧭 Naviga</button><button data-t="music">🎵 Musica</button>
   </div>
 
-  <h2>Musica</h2>
-  <div class="seg" id="segMusic">
-    <button data-v="apple">Apple Music</button><button data-v="spotify">Spotify</button><button data-v="youtube">YT Music</button>
-  </div>
-  <button class="menuBtn" id="spBtn" hidden>Collega Spotify</button>
-  <p class="menuNote" id="spNote" hidden>Serve Spotify Premium e un Client ID: istruzioni nel README del progetto.</p>
+  <section data-tab="map">
+    <h2>Tipo di mappa</h2>
+    <div class="seg" id="segMapType">
+      <button data-v="vector">Cruscotto</button><button data-v="waze">Waze live</button>
+    </div>
+    <p class="menuNote">Waze live mostra traffico, incidenti e segnalazioni. Si aggiorna a scatti mentre ti muovi e non mostra il percorso del cruscotto.</p>
+  </section>
+
+  <section data-tab="nav">
+    <input id="dest" type="search" placeholder="Dove vai?" autocomplete="off" enterkeyhint="search">
+    <div id="results"></div>
+    <div class="seg" id="segMode" style="margin-top:8px">
+      <button data-v="auto">🚗 Auto</button><button data-v="motorcycle">🏍️ Moto</button>
+    </div>
+    <div class="seg" id="segVoice" style="margin-top:6px">
+      <button data-v="on">🔊 Voce</button><button data-v="off">🔇 Muto</button>
+    </div>
+    <button class="menuBtn" id="stopNav" hidden>Termina navigazione</button>
+    <h2 id="extTitle">Apri in un'altra app</h2>
+    <div class="extRow">
+      <a class="menuBtn ext" id="extApple">Apple Maps</a><a class="menuBtn ext" id="extGoogle">Google Maps</a><a class="menuBtn ext" id="extWaze">Waze</a>
+    </div>
+  </section>
+
+  <section data-tab="music">
+    <div class="seg" id="segMusic">
+      <button data-v="apple">Apple Music</button><button data-v="spotify">Spotify</button><button data-v="youtube">YT Music</button>
+    </div>
+    <button class="menuBtn" id="spBtn" hidden>Collega Spotify</button>
+    <p class="menuNote" id="spNote" hidden>Serve Spotify Premium e un Client ID: istruzioni nel README del progetto.</p>
+  </section>
 </div>
 
 <div class="overlay" id="start">
@@ -328,6 +351,7 @@ function onPos(pos) {
   last = p;
   maybeWeather(p);
   if (nav) navUpdate(p);
+  wazeUpdate(p);
 }
 
 function showHeading() {
@@ -360,9 +384,8 @@ async function maybeWeather(p) {
 
 // ---------- Impostazioni (salvate sul telefono) ----------
 const ANDROID = /Android/i.test(navigator.userAgent);
-const cfg = Object.assign({ maps: ANDROID ? "google" : "apple", music: "apple", mode: "auto", voice: "on" },
+const cfg = Object.assign({ mapType: "vector", music: "apple", mode: "auto", voice: "on", tab: "nav" },
   JSON.parse(localStorage.getItem("cfg") || "{}"));
-if (ANDROID && cfg.maps === "apple") cfg.maps = "google";
 const saveCfg = () => localStorage.setItem("cfg", JSON.stringify(cfg));
 
 // ---------- Collegamenti alle app (iPhone o Android) ----------
@@ -383,8 +406,9 @@ function mapsUrl(app, d) {   // d = destinazione {lat, lon} o null
   return "comgooglemaps://?directionsmode=driving" + (d ? `&daddr=${ll}` : "");
 }
 function updateLinks() {
-  $("navExt").textContent = "Apri in " + MAPS[cfg.maps];
-  $("navExt").href = mapsUrl(cfg.maps, nav && nav.dest);
+  for (const app of ["apple", "google", "waze"]) $("ext" + app[0].toUpperCase() + app.slice(1)).href = mapsUrl(app, nav && nav.dest);
+  $("extApple").hidden = ANDROID;
+  $("extTitle").textContent = nav ? "Continua la navigazione in…" : "Apri in un'altra app";
   $("spNow").href = MUSIC.spotify.url;
   if (cfg.music !== "spotify") {
     const m = MUSIC[cfg.music];
@@ -551,8 +575,30 @@ function seg(id, key, after) {
   box.querySelectorAll("button").forEach(b => b.onclick = () => { cfg[key] = b.dataset.v; saveCfg(); paint(); after && after(); });
   paint();
 }
-if (ANDROID) $("segMaps").querySelector('[data-v="apple"]').hidden = true;
-seg("segMaps", "maps", updateLinks);
+seg("segMapType", "mapType", applyMapType);
+// schede del menu
+function showTab(t) {
+  cfg.tab = t; saveCfg(); $("menu").dataset.tab = t;
+  $("tabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+}
+$("tabs").querySelectorAll("button").forEach(b => b.onclick = () => showTab(b.dataset.t));
+showTab(cfg.tab);
+
+// ---------- Mappa live di Waze (iframe ufficiale) ----------
+let wazeAt = null;
+function wazeUpdate(p, force) {
+  if (cfg.mapType !== "waze" || !p) return;
+  // ricarica solo dopo 400 m, per non far lampeggiare la mappa a ogni passo
+  if (!force && wazeAt && distKm(wazeAt, p) < .4) return;
+  wazeAt = { lat: p.lat, lon: p.lon };
+  $("waze").src = `https://embed.waze.com/it/iframe?zoom=${p.kmh > 70 ? 14 : 15}&lat=${p.lat.toFixed(5)}&lon=${p.lon.toFixed(5)}&pin=1`;
+}
+function applyMapType() {
+  const w = cfg.mapType === "waze";
+  $("mapPanel").classList.toggle("waze", w);
+  if (w) wazeUpdate(last || { lat: 45.46, lon: 9.19, kmh: 0 }, true);
+  else { $("waze").removeAttribute("src"); wazeAt = null; map.resize(); }
+}
 seg("segMusic", "music", () => { spUi(); spRefresh(); });
 seg("segMode", "mode", () => { if (nav) navRoute(true); });
 seg("segVoice", "voice");
@@ -724,6 +770,7 @@ function drawManeuver(m) {
 // ---------- Avvio ----------
 spUi(); updateLinks();
 initMap();
+applyMapType();
 $("startBtn").onclick = async () => {
   $("start").style.display = "none";
   keepAwake();

@@ -16,9 +16,11 @@ Un cruscotto da auto per iPhone e Android, in orizzontale, che si apre come un'a
 
 ## Il menu (il pallino in alto a destra)
 
-- **Navigazione:** scrivi dove vai, scegli il risultato e parte la guida **svolta per svolta**, con la voce in italiano. Puoi scegliere **Auto** o **Moto**: il percorso cambia in base al mezzo. Se esci dal percorso, lo ricalcola da solo.
-- **Mappe esterne:** scegli quale app apre il tasto sulla mappa, **Apple Maps**, **Google Maps** o **Waze**. Se stai navigando, la destinazione passa direttamente all'app.
-- **Musica:** **Apple Music**, **Spotify** o **YouTube Music**. Con Spotify puoi collegare il tuo account per avere i comandi.
+Il menu ha tre schede:
+
+- **🗺️ Mappa:** scegli tra **Cruscotto**, la mappa vettoriale scura che gira con te, e **Waze live**, la mappa ufficiale di Waze con traffico, incidenti e segnalazioni. Waze live si aggiorna a scatti e non mostra il percorso.
+- **🧭 Naviga:** scrivi dove vai e parte la guida **svolta per svolta**, con la voce in italiano, in modalità **Auto** o **Moto**. Se esci dal percorso, lo ricalcola da solo. Sotto ci sono i tasti **Apple Maps**, **Google Maps** e **Waze**: se stai navigando, aprono l'app con la stessa destinazione.
+- **🎵 Musica:** scegli **Apple Music**, **Spotify** o **YouTube Music**. Con Spotify puoi collegare il tuo account per avere i comandi.
 
 Le scelte restano salvate sul telefono.
 
@@ -57,7 +59,7 @@ Il Client ID resta salvato solo sul tuo telefono.
 ## Limiti
 
 - Apple Music e YouTube Music si possono solo aprire: né iOS né Android permettono a una pagina web di comandarli. Con Spotify Premium invece funzionano anche i comandi.
-- La navigazione non conosce il traffico e gli autovelox: per quelli usa Waze o Google Maps dal tasto sulla mappa.
+- La navigazione non conosce il traffico e gli autovelox: per quelli usa la mappa Waze live, oppure apri la navigazione in Waze o Google Maps dal menu.
 
 ## Privacy
 
@@ -65,6 +67,6 @@ Non c'è nessun server e nessun tracciamento. Se colleghi Spotify, l'accesso res
 
 ## Crediti
 
-Mappa vettoriale [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org), dati © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Libreria [MapLibre GL JS](https://maplibre.org). Percorsi [Valhalla](https://github.com/valhalla/valhalla), server pubblico di [FOSSGIS](https://www.fossgis.de). Ricerca [Photon](https://photon.komoot.io) di Komoot.
+Mappa vettoriale [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org), dati © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Libreria [MapLibre GL JS](https://maplibre.org). Percorsi [Valhalla](https://github.com/valhalla/valhalla), server pubblico di [FOSSGIS](https://www.fossgis.de). Ricerca [Photon](https://photon.komoot.io) di Komoot. Mappa live tramite il [Waze iFrame](https://developers.google.com/waze/iframe) ufficiale.
 
 ⚠️ Fissa il telefono a un supporto e non toccarlo mentre guidi.
