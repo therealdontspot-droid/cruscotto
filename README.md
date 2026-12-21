@@ -10,7 +10,7 @@ Un cruscotto da auto per iPhone e Android, in orizzontale, che si apre come un'a
 
 | Riquadro | Contenuto |
 |---|---|
-| Grande | Mappa vettoriale scura e minimalista (solo numeri delle strade e i luoghi che scegli) che ti segue e **gira nella direzione di marcia**, con il percorso in blu quando navighi |
+| Grande | Mappa vettoriale scura e minimalista (solo numeri delle strade e i luoghi che scegli) che ti segue e **gira nella direzione di marcia**. In navigazione la vista è **in terza persona**: la freccia resta ferma in basso, appoggiata sul percorso blu, e la strada inclinata scorre sotto di lei |
 | Piccolo in alto | Velocità GPS in km/h, la **strada su cui sei** (A4, SS33…) e il comune. Mentre navighi: prossima svolta, distanza, ora di arrivo e km mancanti |
 | Piccolo in basso | Orologio, data e la musica che scegli: Apple Music, Spotify o YouTube Music |
 

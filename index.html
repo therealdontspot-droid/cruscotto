@@ -384,7 +384,7 @@ function initMap() {
   el.innerHTML = '<svg width="44" height="44" viewBox="0 0 44 44">' +
     '<circle cx="22" cy="22" r="20" fill="rgba(255,59,48,.18)"/>' +
     '<path d="M22 6 L33 34 L22 28 L11 34 Z" fill="#ff3b30" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
-  me = new maplibregl.Marker({ element: el, rotationAlignment: "map", pitchAlignment: "map" });
+  me = new maplibregl.Marker({ element: el, rotationAlignment: "map", pitchAlignment: "viewport" });   // resta dritta anche con la mappa inclinata
 
   // Se sposti la mappa col dito smette di seguirti
   const free = e => { if (e.originalEvent) { follow = false; $("recenter").style.display = "flex"; } };
@@ -498,14 +498,50 @@ function setRoute(shape) {   // shape: [[lat, lon], ...] oppure null
 
 function zoomFor(kmh) { return kmh < 30 ? 16.5 : kmh < 70 ? 15.5 : kmh < 110 ? 14.5 : 13.5; }
 let lastBearing = 0;
-function centerOn(p, force) {
-  if (!follow && !force) return;
-  // In movimento la mappa gira nella direzione di marcia; da ferma resta com'è
-  if (p.kmh >= 8 && heading != null) lastBearing = heading;
+// ---------- Telecamera in terza persona ----------
+// La freccia e la telecamera si muovono insieme, fotogramma per fotogramma: la freccia resta ferma
+// sullo schermo (in navigazione nel terzo basso, con la mappa inclinata) e la strada scorre sotto.
+let shown = null, shownV = null, animId = 0, lastP = null;
+function viewFor(p) {
   const h = map.getContainer().clientHeight;
-  map.easeTo({ center: [p.lon, p.lat], zoom: zoomFor(p.kmh) + (nav ? +cfg.zoom : 0), bearing: lastBearing,
-    pitch: nav ? 45 : 0, padding: { top: nav ? h * .35 : 0, bottom: 0, left: 0, right: 0 },
-    duration: force ? 600 : 1000, easing: t => t });
+  return { zoom: zoomFor(p.kmh) + (nav ? +cfg.zoom : 0), pitch: nav ? 58 : 0, pad: nav ? h * .5 : 0 };
+}
+function animateTo(tgt, p, dur) {
+  const from = shown || tgt, fromV = shownV || viewFor(p), v = viewFor(p), t0 = performance.now(), id = ++animId;
+  const step = now => {
+    if (id !== animId) return;
+    const t = Math.max(0, Math.min(1, (now - t0) / dur)),   // il primo fotogramma può avere un orario di poco precedente
+      L = (a, b) => a + (b - a) * t, A = (a, b) => a + (((b - a + 540) % 360) - 180) * t;
+    const cur = { lat: L(from.lat, tgt.lat), lon: L(from.lon, tgt.lon), rot: A(from.rot, tgt.rot), camB: A(from.camB, tgt.camB) };
+    const cv = { zoom: L(fromV.zoom, v.zoom), pitch: L(fromV.pitch, v.pitch), pad: L(fromV.pad, v.pad) };
+    me.setLngLat([cur.lon, cur.lat]); me.setRotation(cur.rot);
+    if (follow) map.jumpTo({ center: [cur.lon, cur.lat], bearing: cur.camB, zoom: cv.zoom, pitch: cv.pitch,
+      padding: { top: cv.pad, bottom: 0, left: 0, right: 0 } });
+    shown = cur; shownV = cv;
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// Dove disegnare la freccia: sul percorso (se ci sei vicino) e orientata come la strada
+function placeArrow(p) {
+  let lat = p.lat, lon = p.lon, rot = heading ?? (shown ? shown.rot : 0);
+  if (nav && nav.shape.length > 1) {
+    const sn = snap(p);
+    if (sn.d < 50) {
+      const i = sn.i, a = nav.shape[i], b = nav.shape[i + 1], seg = nav.cum[i + 1] - nav.cum[i];
+      const f = seg ? (sn.along - nav.cum[i]) / seg : 0;
+      lat = a[0] + (b[0] - a[0]) * f; lon = a[1] + (b[1] - a[1]) * f;
+      if (p.kmh >= 3) rot = bearing({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] });
+    }
+  }
+  // in movimento la mappa gira nella direzione di marcia; da ferma resta com'è
+  if (p.kmh >= 8 || (nav && p.kmh >= 3)) lastBearing = rot;
+  return { lat, lon, rot, camB: lastBearing };
+}
+function centerOn(p, force) {
+  if (!p) return;
+  lastP = p;
+  animateTo(placeArrow(p), p, force ? 600 : 1000);
 }
 
 // ---------- GPS ----------
@@ -539,11 +575,10 @@ function onPos(pos) {
   showHeading();
 
   if (!meOn) { meOn = true; me.setLngLat([p.lon, p.lat]).addTo(map); map.jumpTo({ center: [p.lon, p.lat], zoom: zoomFor(p.kmh) }); }
-  me.setLngLat([p.lon, p.lat]);
-  centerOn(p);
   last = p;
   maybeWeather(p);
   if (nav) navUpdate(p);
+  centerOn(p);   // dopo navUpdate: la freccia usa il tratto di percorso appena calcolato
   wazeUpdate(p);
   roadAt(p);
 }
@@ -553,7 +588,7 @@ function showHeading() {
   const h = Math.round(heading);
   $("heading").textContent = DIRS[Math.round(h / 45) % 8];
   $("arrow").style.transform = `rotate(${h}deg)`;
-  if (me) me.setRotation(h);
+  if (me && (!last || last.kmh < 3) && !nav) { me.setRotation(h); if (shown) shown.rot = h; }
 }
 
 function onPosErr(e) {
