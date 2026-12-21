@@ -35,10 +35,6 @@
       { id: "roads", type: "line", source: "roads", layout: { "line-cap": "round" },
         paint: { "line-color": ["match", ["get", "class"], "motorway", "#3f5a4b", "primary", "#3b4552", "#2b3139"],
           "line-width": ["interpolate", ["linear"], ["zoom"], 12, ["match", ["get", "class"], "minor", 1, 2.5], 17, ["match", ["get", "class"], "minor", 9, 16]] } },
-      ...Object.entries({ fuel: "#ff9f0a", bar: "#c08a4a", food: "#ff453a", hotel: "#bf5af2" }).map(([k, c]) => ({
-        id: "poi-" + k, type: "circle", source: "pois", filter: ["==", ["get", "cat"], k],
-        paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 3.5, 17, 7], "circle-color": c,
-          "circle-stroke-color": "#0b0d10", "circle-stroke-width": 1.5 } })),
     ] });
 
   // ---- percorso finto lungo la griglia ----

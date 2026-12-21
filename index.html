@@ -317,12 +317,31 @@ function initMap() {
 }
 
 // ---------- Mappa minimalista: solo numeri delle strade e i luoghi scelti ----------
-const POI = {   // categorie OpenMapTiles (campo "subclass")
-  fuel:  { color: "#ff9f0a", sub: ["fuel"] },
-  bar:   { color: "#c08a4a", sub: ["bar", "pub", "cafe", "biergarten", "tobacco"] },
-  food:  { color: "#ff453a", sub: ["restaurant", "fast_food", "food_court"] },
-  hotel: { color: "#bf5af2", sub: ["hotel", "motel", "hostel", "guest_house"] },
+const POI = {   // categorie OpenMapTiles (campo "subclass"), con lo stesso simbolo del menu
+  fuel:  { color: "#ff9f0a", icon: "⛽", sub: ["fuel"] },
+  bar:   { color: "#c08a4a", icon: "☕", sub: ["bar", "pub", "cafe", "biergarten", "tobacco"] },
+  food:  { color: "#ff453a", icon: "🍽️", sub: ["restaurant", "fast_food", "food_court"] },
+  hotel: { color: "#bf5af2", icon: "🛏️", sub: ["hotel", "motel", "hostel", "guest_house"] },
 };
+// Disegna i simboli: un tondo del colore della categoria con il suo simbolo dentro
+function addPoiIcons() {
+  const px = 2, size = 30 * px;
+  for (const [k, c] of Object.entries(POI)) {
+    if (map.hasImage("poi-icon-" + k)) continue;
+    const cv = document.createElement("canvas"); cv.width = cv.height = size;
+    const g = cv.getContext("2d"), r = size / 2;
+    g.beginPath(); g.arc(r, r, r - 2 * px, 0, 7); g.fillStyle = "#0b0d10"; g.fill();
+    g.beginPath(); g.arc(r, r, r - 3.5 * px, 0, 7); g.fillStyle = c.color; g.fill();
+    g.font = `${15 * px}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(c.icon, r, r + px);
+    map.addImage("poi-icon-" + k, g.getImageData(0, 0, size, size), { pixelRatio: px });
+  }
+}
+function addPoiLayer(k, source, sourceLayer, filter) {
+  map.addLayer(Object.assign({ id: "poi-" + k, type: "symbol", source, minzoom: 13, filter,
+    layout: { "icon-image": "poi-icon-" + k, "icon-size": ["interpolate", ["linear"], ["zoom"], 13, .6, 16, 1],
+      "icon-allow-overlap": false, "icon-padding": 2 } }, sourceLayer ? { "source-layer": sourceLayer } : {}));
+}
 let vSrc = null, font = ["Noto Sans Regular"], fontBold = ["Noto Sans Bold"];
 function minimalStyle() {
   const st = map.getStyle();
@@ -343,14 +362,13 @@ function minimalStyle() {
       "text-size": 12, "text-rotation-alignment": "viewport", "text-padding": 4 },
     paint: { "text-color": "#ffffff", "text-halo-width": 3.5,
       "text-halo-color": ["case", ["any", ["==", ["get", "class"], "motorway"], ["==", ["slice", ["get", "ref"], 0, 1], "A"]], "#1f8b4c", "#1d4fa3"] } });
-  // luoghi scelti: un pallino colorato e il nome da vicino
+  // luoghi scelti: il simbolo della categoria e il nome da vicino
+  addPoiIcons();
   for (const [k, c] of Object.entries(POI)) {
     const f = ["in", ["get", "subclass"], ["literal", c.sub]];
-    map.addLayer({ id: "poi-" + k, type: "circle", source: vSrc, "source-layer": "poi", minzoom: 13, filter: f,
-      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 3.5, 17, 7], "circle-color": c.color,
-        "circle-stroke-color": "#0b0d10", "circle-stroke-width": 1.5 } });
+    addPoiLayer(k, vSrc, "poi", f);
     map.addLayer({ id: "poi-" + k + "-name", type: "symbol", source: vSrc, "source-layer": "poi", minzoom: 15.5, filter: f,
-      layout: { "text-field": ["get", "name"], "text-font": font, "text-size": 11, "text-offset": [0, 1.1], "text-anchor": "top",
+      layout: { "text-field": ["get", "name"], "text-font": font, "text-size": 11, "text-offset": [0, 1.4], "text-anchor": "top",
         "text-max-width": 8, "text-optional": true },
       paint: { "text-color": c.color, "text-halo-color": "#0b0d10", "text-halo-width": 1.5 } });
   }
