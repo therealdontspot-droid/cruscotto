@@ -81,7 +81,16 @@
   window.fetch = (input, opt = {}) => {
     const url = typeof input === "string" ? input : input.url, method = (opt.method || (input.method) || "GET").toUpperCase();
     if (url.includes("openfreemap.org/styles")) return json(style());
-    if (url.includes("open-meteo.com")) return json({ current: { temperature_2m: 7.4, weather_code: 3 } });
+    if (url.includes("open-meteo.com")) {
+      const t0 = new Date(); t0.setMinutes(0, 0, 0);
+      const time = [], temp = [], rain = [], code = [];
+      for (let k = 0; k < 48; k++) { const d = new Date(t0.getTime() + k * 3.6e6);
+        time.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + "T" + String(d.getHours()).padStart(2, "0") + ":00");
+        temp.push(7 + 4 * Math.sin((d.getHours() - 9) / 24 * 2 * Math.PI)); rain.push([0, 10, 40, 70, 20][k % 5]); code.push([3, 2, 61, 63, 1][k % 5]); }
+      return json({ current: { temperature_2m: 7.4, apparent_temperature: 4.8, weather_code: 3 },
+        hourly: { time, temperature_2m: temp, precipitation_probability: rain, weather_code: code },
+        daily: { temperature_2m_min: [3.2], temperature_2m_max: [11.1] } });
+    }
     if (url.includes("bigdatacloud.net")) return json({ city: "Milano" });
     if (url.includes("photon.komoot.io")) {
       const q = decodeURIComponent((url.match(/q=([^&]*)/) || [])[1] || "Luogo");

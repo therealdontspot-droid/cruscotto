@@ -121,7 +121,36 @@
   .tabs button { white-space: nowrap; }
   #menu section { display: none; }
   #menu[data-tab="map"] [data-tab="map"], #menu[data-tab="nav"] [data-tab="nav"],
-  #menu[data-tab="music"] [data-tab="music"] { display: block; }
+  #menu[data-tab="music"] [data-tab="music"], #menu[data-tab="panels"] [data-tab="panels"] { display: block; }
+  .tabs button { font-size: 14px; }
+  .slot button, #segZoom button { font-size: 14px; }
+
+  /* Riquadro Indicazioni */
+  #navBox { display: flex; flex-direction: column; justify-content: space-between; padding: 14px 16px; }
+  .nbTop { display: flex; align-items: center; gap: 12px; padding-right: 36px; }
+  .nbIcon { width: 64px; height: 64px; flex: none; }
+  .nbDist { font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .nbText { font-size: 16px; color: var(--dim); line-height: 1.2; margin-top: 4px; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .nbEta { display: flex; justify-content: space-between; font-size: 18px; font-weight: 600;
+    border-top: 1px solid var(--line); padding-top: 10px; }
+  .nbIdle { display: none; }
+  #navBox.idle .nbTop, #navBox.idle .nbEta { display: none; }
+  #navBox.idle .nbIdle { display: flex; flex-direction: column; justify-content: center; gap: 12px; height: 100%; }
+  .nbIdleTitle { font-size: 24px; font-weight: 700; padding-right: 36px; }
+
+  /* Riquadro Meteo */
+  #wx { display: flex; flex-direction: column; justify-content: space-between; padding: 14px 16px; }
+  .wxHead { padding-right: 40px; font-size: 15px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wxNow { display: flex; align-items: center; gap: 10px; }
+  #wxIcon { font-size: 40px; }
+  #wxTemp { font-size: 52px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .wxSide { margin-left: auto; text-align: right; font-size: 15px; color: var(--dim); }
+  #wxMinMax { color: var(--ink); font-weight: 600; font-size: 17px; }
+  .wxHours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center;
+    border-top: 1px solid var(--line); padding-top: 8px; font-size: 13px; color: var(--dim); }
+  .wxHours b { display: block; color: var(--ink); font-size: 16px; }
+  .wxHours i { font-style: normal; color: #4fa3ff; }
   .extRow { display: flex; gap: 6px; }
   .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .toggles button { height: 48px; border-radius: 14px; border: 2px solid transparent; background: #12151a;
@@ -201,6 +230,25 @@
     </div>
   </div>
 
+  <div class="panel" id="navBox" style="display:none">
+    <div class="nbTop">
+      <svg class="nbIcon" viewBox="0 0 48 48"><g data-mirror="manShape"></g></svg>
+      <div style="min-width:0"><div class="nbDist" data-mirror="manDist">--</div><div class="nbText" data-mirror="manText"></div></div>
+    </div>
+    <div class="nbEta"><span data-mirror="etaTime">--:--</span><span data-mirror="etaLeft">-- km</span></div>
+    <div class="nbIdle">
+      <div class="nbIdleTitle">Dove andiamo?</div>
+      <div class="places" id="quickPlaces"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="wx" style="display:none">
+    <div class="wxHead"><span id="wxTown">Meteo</span></div>
+    <div class="wxNow"><span id="wxIcon">⛅</span><span id="wxTemp">--°</span>
+      <div class="wxSide"><div id="wxMinMax">-- / --</div><div id="wxFeel">Percepita --°</div></div></div>
+    <div class="wxHours" id="wxHours"></div>
+  </div>
+
   <div class="panel" id="music" data-mode="app">
     <div class="clock"><span id="clock">--:--</span><span id="date"></span></div>
     <a class="spNow" data-m="spOn" id="spNow" href="spotify://">
@@ -222,7 +270,7 @@
 <button id="dot" aria-label="Menu"></button>
 <div id="menu">
   <div class="seg tabs" id="tabs">
-    <button data-t="map">🗺️ Mappa</button><button data-t="nav">🧭 Naviga</button><button data-t="music">🎵 Musica</button>
+    <button data-t="map">🗺️ Mappa</button><button data-t="nav">🧭 Naviga</button><button data-t="music">🎵 Musica</button><button data-t="panels">🧩 Riquadri</button>
   </div>
 
   <section data-tab="map">
@@ -257,11 +305,23 @@
     <div class="seg" id="segVoice" style="margin-top:6px">
       <button data-v="on">🔊 Voce</button><button data-v="off">🔇 Muto</button>
     </div>
+    <h2>Zoom in navigazione</h2>
+    <div class="seg" id="segZoom">
+      <button data-v="1.5">Vicinissimo</button><button data-v="0.75">Vicino</button><button data-v="0">Auto</button><button data-v="-1.25">Lontano</button>
+    </div>
     <button class="menuBtn" id="stopNav" hidden>Termina navigazione</button>
     <h2 id="extTitle">Apri in un'altra app</h2>
     <div class="extRow">
       <a class="menuBtn ext" id="extApple">Apple Maps</a><a class="menuBtn ext" id="extGoogle">Google Maps</a><a class="menuBtn ext" id="extWaze">Waze</a>
     </div>
+  </section>
+
+  <section data-tab="panels">
+    <h2>Riquadro in alto</h2>
+    <div class="seg slot" data-slot="0"></div>
+    <h2>Riquadro in basso</h2>
+    <div class="seg slot" data-slot="1"></div>
+    <p class="menuNote">Se scegli lo stesso contenuto dell'altro riquadro, i due si scambiano. Il meteo segue la tua posizione (dati Open-Meteo).</p>
   </section>
 
   <section data-tab="music">
@@ -389,7 +449,7 @@ function applyPoi() {
 }
 // "Solo strade": restano lo sfondo e le linee delle strade; niente acqua, edifici, parchi, nomi
 function applyDetail() {
-  for (const l of baseLayers) if (map.getLayer(l.id)) {
+  for (const l of baseLayers) if (map.getLayer(l.id) && !/^(route|poi-|road-ref)/.test(l.id)) {
     const road = l.type === "line" && (l["source-layer"] === "transportation" || l.id === "roads");
     map.setLayoutProperty(l.id, "visibility", cfg.detail === "full" || road ? "visible" : "none");
   }
@@ -432,7 +492,7 @@ function centerOn(p, force) {
   // In movimento la mappa gira nella direzione di marcia; da ferma resta com'è
   if (p.kmh >= 8 && heading != null) lastBearing = heading;
   const h = map.getContainer().clientHeight;
-  map.easeTo({ center: [p.lon, p.lat], zoom: zoomFor(p.kmh), bearing: lastBearing,
+  map.easeTo({ center: [p.lon, p.lat], zoom: zoomFor(p.kmh) + (nav ? +cfg.zoom : 0), bearing: lastBearing,
     pitch: nav ? 45 : 0, padding: { top: nav ? h * .35 : 0, bottom: 0, left: 0, right: 0 },
     duration: force ? 600 : 1000, easing: t => t });
 }
@@ -496,19 +556,42 @@ async function maybeWeather(p) {
   lastWx = { lat: p.lat, lon: p.lon, t: Date.now() };
   const lat = p.lat.toFixed(2), lon = p.lon.toFixed(2);
   try {
-    const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`)).json();
+    const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+      "&current=temperature_2m,apparent_temperature,weather_code" +
+      "&hourly=temperature_2m,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min" +
+      "&timezone=auto&forecast_days=2")).json();
     $("temp").textContent = `${WEATHER[w.current.weather_code] || ""} ${Math.round(w.current.temperature_2m)} °C`;
+    showWeather(w);
   } catch (e) {}
   try {
     const g = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=it`)).json();
-    $("town").textContent = g.city || g.locality || g.principalSubdivision || "";
+    const town = g.city || g.locality || g.principalSubdivision || "";
+    $("town").textContent = town; $("wxTown").textContent = town || "Meteo";
   } catch (e) {}
+}
+
+// Riquadro Meteo: adesso, min/max di oggi e le prossime ore (ogni 2 ore)
+function showWeather(w) {
+  const c = w.current;
+  $("wxIcon").textContent = WEATHER[c.weather_code] || "⛅";
+  $("wxTemp").textContent = Math.round(c.temperature_2m) + "°";
+  $("wxFeel").textContent = "Percepita " + Math.round(c.apparent_temperature) + "°";
+  if (w.daily) $("wxMinMax").textContent = Math.round(w.daily.temperature_2m_min[0]) + "° / " + Math.round(w.daily.temperature_2m_max[0]) + "°";
+  const h = w.hourly; if (!h) return;
+  const now = Date.now(), i = h.time.findIndex(t => new Date(t).getTime() > now);
+  if (i < 0) return;
+  const cells = [];
+  for (let k = 0; k < 4 && i + k * 2 < h.time.length; k++) {
+    const j = i + k * 2, hh = new Date(h.time[j]).getHours();
+    cells.push(`<div>${String(hh).padStart(2, "0")}<b>${WEATHER[h.weather_code[j]] || ""} ${Math.round(h.temperature_2m[j])}°</b><i>${h.precipitation_probability[j] ?? 0}%</i></div>`);
+  }
+  $("wxHours").innerHTML = cells.join("");
 }
 
 // ---------- Impostazioni (salvate sul telefono) ----------
 const ANDROID = /Android/i.test(navigator.userAgent);
 const cfg = Object.assign({ mapType: "vector", music: "apple", mode: "auto", voice: "on", tab: "nav",
-  detail: "roads", poi: { fuel: true, bar: true, food: true, hotel: true, refs: true } },
+  detail: "roads", slots: ["speed", "music"], zoom: "0", poi: { fuel: true, bar: true, food: true, hotel: true, refs: true } },
   JSON.parse(localStorage.getItem("cfg") || "{}"));
 const saveCfg = () => localStorage.setItem("cfg", JSON.stringify(cfg));
 
@@ -710,6 +793,48 @@ function showTab(t) {
 $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => showTab(b.dataset.t));
 showTab(cfg.tab);
 
+// ---------- Riquadri laterali a scelta ----------
+const PANELS = { speed: ["drive", "Velocità"], nav: ["navBox", "Indicazioni"], music: ["music", "Musica"], wx: ["wx", "Meteo"] };
+function applyPanels() {
+  for (const k in PANELS) $(PANELS[k][0]).style.display = "none";
+  cfg.slots.forEach((k, i) => { const el = $(PANELS[k][0]); el.style.display = ""; el.style.gridRow = String(i + 1); el.style.gridColumn = "2"; });
+  // la velocità mostra anche le svolte solo se il riquadro Indicazioni non c'è
+  $("drive").classList.toggle("nav", !!nav && !cfg.slots.includes("nav"));
+  $("navBox").classList.toggle("idle", !nav);
+  if (!nav) renderQuickPlaces();
+  document.querySelectorAll(".slot").forEach(box => box.querySelectorAll("button").forEach(b =>
+    b.classList.toggle("on", b.dataset.v === cfg.slots[+box.dataset.slot])));
+  try { map.resize(); } catch (e) {}
+}
+document.querySelectorAll(".slot").forEach(box => {
+  const i = +box.dataset.slot;
+  box.innerHTML = Object.entries(PANELS).map(([k, v]) => `<button data-v="${k}">${v[1]}</button>`).join("");
+  box.querySelectorAll("button").forEach(b => b.onclick = () => {
+    if (b.dataset.v === cfg.slots[1 - i]) cfg.slots[1 - i] = cfg.slots[i];   // stesso contenuto: si scambiano
+    cfg.slots[i] = b.dataset.v; saveCfg(); applyPanels();
+  });
+});
+// Il riquadro Indicazioni copia le svolte calcolate per il riquadro Velocità
+const mirror = () => document.querySelectorAll("[data-mirror]").forEach(el => {
+  const src = $(el.dataset.mirror);
+  if (src) { if (el.tagName === "g") el.innerHTML = src.innerHTML; else el.textContent = src.textContent; }
+});
+new MutationObserver(mirror).observe($("drive"), { subtree: true, childList: true, characterData: true });
+// Senza navigazione: tasti rapidi per le destinazioni salvate
+function renderQuickPlaces() {
+  const box = $("quickPlaces");
+  let list = []; try { list = places.filter(p => p.lat != null).slice(0, 3); } catch (e) {}
+  box.innerHTML = "";
+  for (const pl of list) {
+    const b = document.createElement("button"); b.textContent = (pl.icon || "📍") + " " + pl.name;
+    b.onclick = () => startNav({ lat: pl.lat, lon: pl.lon, name: pl.name }); box.appendChild(b);
+  }
+  const s = document.createElement("button"); s.textContent = "🔍 Cerca"; s.className = "unset";
+  s.onclick = e => { e.stopPropagation(); showTab("nav"); toggleMenu(true); setTimeout(() => $("dest").focus(), 300); };
+  box.appendChild(s);
+}
+seg("segZoom", "zoom", () => { if (nav && last) centerOn(last, true); });
+
 $("poiToggles").querySelectorAll("button").forEach(b => {
   const paint = () => b.classList.toggle("on", !!cfg.poi[b.dataset.p]);
   b.onclick = () => { cfg.poi[b.dataset.p] = !cfg.poi[b.dataset.p]; saveCfg(); paint(); applyPoi(); };
@@ -745,7 +870,7 @@ function savePlace(target, r) {   // target: preset {key, name, icon} oppure nom
   const entry = typeof target === "string" ? { name: target, icon: "📍" } : { key: target.key, name: target.name, icon: target.icon };
   Object.assign(entry, { lat: r.lat, lon: r.lon, addr: r.name });
   places = places.filter(p => (entry.key ? p.key !== entry.key : p.name.toLowerCase() !== entry.name.toLowerCase()));
-  places.push(entry); savePlaces();
+  places.push(entry); savePlaces(); renderQuickPlaces();
   pendingSave = null; $("saveHint").hidden = true; $("results").innerHTML = ""; $("dest").value = "";
   renderPlaces();
 }
@@ -836,7 +961,7 @@ async function startNav(dest) {
   if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(""));   // sblocca la voce su iPhone (serve un tocco)
   setRoute(null);
   nav = { dest, shape: [], cum: [], man: [], seg: 0, off: 0, routedAt: 0, said: {}, total: 0, time: 0 };
-  $("drive").classList.add("nav"); $("stopNav").hidden = false;
+  $("stopNav").hidden = false; applyPanels();
   $("manDist").textContent = "--"; $("manText").textContent = last ? "Calcolo il percorso…" : "Aspetto il GPS…";
   drawManeuver(null);
   updateLinks();
@@ -846,7 +971,7 @@ async function startNav(dest) {
 function stopNav() {
   setRoute(null);
   nav = null;
-  $("drive").classList.remove("nav"); $("stopNav").hidden = true;
+  $("stopNav").hidden = true; applyPanels();
   updateLinks();
   if (last) centerOn(last, true);
 }
@@ -947,6 +1072,7 @@ function drawManeuver(m) {
 // ---------- Avvio ----------
 spUi(); updateLinks();
 initMap();
+applyPanels();
 applyMapType();
 $("startBtn").onclick = async () => {
   $("start").style.display = "none";
