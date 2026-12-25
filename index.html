@@ -319,6 +319,14 @@
   .panel { transition: opacity .25s; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   #eta, .nbEta { cursor: pointer; }
+  /* parcheggio, avvisi e segnaposto aggiunti in seguito: stesso stile */
+  #parkRow { background: rgba(10,132,255,.12); border-radius: 999px; padding: 4px 4px 4px 18px; gap: 6px;
+    box-shadow: inset 0 0 0 1px rgba(10,132,255,.25); font: 600 15px var(--ui); }
+  #parkGo { background: var(--blue); color: #fff; }
+  #parkForget { width: 42px; padding: 0; }
+  #spMsg { background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--edge), 0 8px 24px rgba(0,0,0,.4); font: 600 15px var(--ui); }
+  .parkPin { box-shadow: 0 4px 12px rgba(0,0,0,.45); font-family: var(--num) !important; }
 </style>
 </head>
 <body>
@@ -1313,7 +1321,7 @@ function showPark() {
   const want = !!park && styleOk && !(d != null && d < 30);   // vicino all'auto il segnaposto non serve
   if (want && !parkMk) {
     const el = document.createElement("div");
-    el.textContent = "P";
+    el.textContent = "P"; el.className = "parkPin";
     el.style.cssText = "width:22px;height:22px;border-radius:50%;background:#0a84ff;color:#fff;font:700 14px/22px system-ui;text-align:center;border:2px solid #fff";
     parkMk = new maplibregl.Marker({ element: el });
   }

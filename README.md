@@ -26,14 +26,23 @@ Il menu ha quattro schede:
 
 In **🧭 Naviga** puoi anche scegliere lo **zoom in navigazione** attorno alla tua freccia: Vicinissimo, Vicino, Auto o Lontano. Durante la navigazione puoi cambiarlo al volo con i tasti ＋ e － sulla mappa.
 
+Altre comodità:
+- **Parte subito** all'apertura, senza schermata di avvio. Il permesso per la bussola, quando serve, si chiede al primo tocco.
+- **Riprende la navigazione** se l'app si chiude o si ricarica: per esempio se passi a un'altra app e torni.
+- **La mappa torna a seguirti da sola** 10 secondi dopo che l'hai spostata col dito.
+- **Ora di arrivo o tempo rimanente**: tocca la riga in basso per passare da uno all'altro.
+- **Rotatorie** con il numero dell'uscita nell'icona.
+- **Evita autostrade, pedaggi o sterrati** dal menu Naviga.
+- **Dove ho parcheggiato**: quando chiudi l'app da fermo, il punto viene ricordato e compare una **P** sulla mappa. Dal menu Naviga puoi farti portare lì a piedi.
+
 Le scelte restano salvate sul telefono.
 
 ## Come installarlo su iPhone
 
 1. Apri il link qui sopra in **Safari**.
 2. Premi Condividi e poi **Aggiungi alla schermata Home**.
-3. Aprilo dall'icona, gira il telefono in orizzontale e premi **Avvia**.
-4. Consenti la posizione e la bussola.
+3. Aprilo dall'icona e gira il telefono in orizzontale.
+4. Consenti la posizione e, al primo tocco, la bussola.
 
 Aperto dall'icona va a schermo intero, senza barre di Safari, e lo schermo resta acceso.
 
@@ -41,7 +50,7 @@ Aperto dall'icona va a schermo intero, senza barre di Safari, e lo schermo resta
 
 1. Apri il link qui sopra in **Chrome**.
 2. Premi ⋮ e poi **Installa app** (o "Aggiungi a schermata Home").
-3. Aprilo dall'icona e premi **Avvia**.
+3. Aprilo dall'icona.
 
 Su Android il cruscotto si blocca da solo in orizzontale.
 
