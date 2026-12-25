@@ -27,6 +27,13 @@
       roads: { type: "geojson", data: { type: "FeatureCollection", features: roads.map(r => ({ type: "Feature",
         properties: { class: r.cls, name: r.name, ref: r.ref || "" },
         geometry: { type: "LineString", coordinates: r.pts.map(([a, b]) => [b, a]) } })) } },
+      bld: { type: "geojson", data: { type: "FeatureCollection", features: (() => {
+        // palazzi finti: 4 per isolato, altezze diverse
+        const f = [], box = (la, lo, h) => ({ type: "Feature", properties: { render_height: h },
+          geometry: { type: "Polygon", coordinates: [[[lo, la], [lo + DLON * .32, la], [lo + DLON * .32, la + DLAT * .3], [lo, la + DLAT * .3], [lo, la]]] } });
+        for (let i = -N; i < N; i++) for (let j = -N; j < N; j++) for (const [a, b] of [[.12, .1], [.12, .55], [.58, .1], [.58, .55]])
+          f.push(box(C.lat + (i + a) * DLAT, C.lon + (j + b) * DLON, 8 + ((i * 7 + j * 13 + a * 10 + b * 20) % 6) * 7));
+        return f; })() } },
       area: { type: "geojson", data: { type: "FeatureCollection", features: [
         { type: "Feature", properties: { k: "water" }, geometry: { type: "Polygon", coordinates: [[[C.lon - 4 * DLON, C.lat + 2.2 * DLAT], [C.lon - 1.2 * DLON, C.lat + 2.2 * DLAT], [C.lon - 1.2 * DLON, C.lat + 3.8 * DLAT], [C.lon - 4 * DLON, C.lat + 3.8 * DLAT], [C.lon - 4 * DLON, C.lat + 2.2 * DLAT]]] } },
         { type: "Feature", properties: { k: "park" }, geometry: { type: "Polygon", coordinates: [[[C.lon + .2 * DLON, C.lat - 2.8 * DLAT], [C.lon + 2.8 * DLON, C.lat - 2.8 * DLAT], [C.lon + 2.8 * DLON, C.lat - 1.2 * DLAT], [C.lon + .2 * DLON, C.lat - 1.2 * DLAT], [C.lon + .2 * DLON, C.lat - 2.8 * DLAT]]] } } ] } },

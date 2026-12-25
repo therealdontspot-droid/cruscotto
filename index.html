@@ -216,8 +216,10 @@
 
   /* ================= Stile ================= */
   :root {
-    --bg: #07080a; --panel: #121418; --panel2: #171a20; --ink: #f4f5f7; --dim: #8b93a1; --line: rgba(255,255,255,.07);
-    --accent: #ff3b30; --blue: #0a84ff; --glass: rgba(18,20,25,.72); --edge: rgba(255,255,255,.08);
+    --bg: #07080a; --panel: #121418; --panel2: #171a20; --ink: #f4f5f7; --dim: #8b93a1; --line: rgba(var(--fg),.07);
+    --accent: #ff3b30; --blue: #0a84ff; --glass: rgba(18,20,25,.72); --edge: rgba(var(--fg),.08);
+    --fg: 255,255,255; --menu: rgba(20,22,27,.9); --mapbg: #0d0f13;
+    --acc: #0a84ff; --onacc: #fff;
     --r: 28px; --ui: "Barlow", -apple-system, system-ui, sans-serif; --num: "Barlow Condensed", "Barlow", -apple-system, system-ui, sans-serif;
   }
   html, body { font-family: var(--ui); }
@@ -225,8 +227,8 @@
   #app { gap: 10px; padding: calc(10px + var(--st)) calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl)); }
 
   .panel { border-radius: var(--r); background: linear-gradient(180deg, var(--panel2), var(--panel));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px var(--edge); }
-  #mapPanel { background: #0d0f13; }
+    box-shadow: inset 0 1px 0 rgba(var(--fg),.06), 0 0 0 1px var(--edge); }
+  #mapPanel { background: var(--mapbg); }
   #mapPanel::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 600;
     box-shadow: inset 0 0 0 1px var(--edge), inset 0 -60px 60px -40px rgba(0,0,0,.45); }
 
@@ -246,72 +248,72 @@
   #drive.nav .unit { position: static; }
   #drive.nav .speedRow { display: flex; }
   .gTrack, .gFill { fill: none; stroke-width: 9; stroke-linecap: round; }
-  .gTrack { stroke: rgba(255,255,255,.07); }
-  .gFill { stroke: var(--accent); stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .9s linear; }
+  .gTrack { stroke: rgba(var(--fg),.07); }
+  .gFill { stroke: var(--acc); stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .9s linear; }
   .speedWrap { position: relative; }
   #speed { font-family: var(--num); font-style: italic; font-weight: 700; letter-spacing: -1px; font-size: min(17vh, 11vw); padding-right: .06em; }
   .unit { font: 600 13px var(--ui); text-transform: uppercase; letter-spacing: 1.5px; color: var(--dim); }
   #place { font-size: 14px; margin-top: 2px; }
   #road { font-family: var(--num); font-size: 15px; letter-spacing: .3px; padding: 1px 8px; border-radius: 7px;
-    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); }
+    box-shadow: inset 0 0 0 1.5px rgba(var(--fg),.55); }
   .facts { border-top: 0; padding-top: 0; gap: 8px; }
-  .facts > div { background: rgba(255,255,255,.05); border-radius: 999px; padding: 6px 14px; font: 600 17px var(--ui); }
+  .facts > div { background: rgba(var(--fg),.05); border-radius: 999px; padding: 6px 14px; font: 600 17px var(--ui); }
   #drive.nav .facts > div { background: none; padding: 0; }
   #arrow { width: 20px; height: 20px; }
 
   /* svolte */
-  #manIcon, .nbIcon { background: rgba(10,132,255,.14); border-radius: 16px; padding: 4px; }
+  #manIcon, .nbIcon { background: color-mix(in srgb, var(--acc) 16%, transparent); border-radius: 16px; padding: 4px; }
   #manDist, .nbDist { font-family: var(--num); font-weight: 700; letter-spacing: .2px; }
   #manDist { font-size: 32px; }
   .nbDist { font-size: 46px; }
   #eta, .nbEta { font: 600 17px var(--ui); }
-  .nbEta { border-top: 0; background: rgba(255,255,255,.05); border-radius: 999px; padding: 8px 16px; }
+  .nbEta { border-top: 0; background: rgba(var(--fg),.05); border-radius: 999px; padding: 8px 16px; }
   .nbIdleTitle { font: 700 26px var(--ui); }
 
   /* orologio e musica */
   #clock { font-family: var(--num); font-weight: 700; font-size: 38px; letter-spacing: .5px; }
   #date { font: 500 14px var(--ui); text-transform: capitalize; }
-  .mBtn { border-radius: 999px; background: rgba(255,255,255,.06); border-top: 0; height: 58px; font: 700 18px var(--ui);
+  .mBtn { border-radius: 999px; background: rgba(var(--fg),.06); border-top: 0; height: 58px; font: 700 18px var(--ui);
     box-shadow: inset 0 0 0 1px var(--edge); }
   #musicOpen { justify-content: flex-start; padding: 0 22px 0 8px; }
-  #musicOpen svg { width: 42px; height: 42px; padding: 8px; border-radius: 50%; background: rgba(255,255,255,.07); }
+  #musicOpen svg { width: 42px; height: 42px; padding: 8px; border-radius: 50%; background: rgba(var(--fg),.07); }
   .ctlRow { grid-template-columns: 1fr 1.25fr 1fr; align-items: center; }
   .ctlRow .mBtn { height: 54px; }
-  #spPlay { background: var(--accent); box-shadow: none; height: 60px !important; }
+  #spPlay { background: var(--acc); color: var(--onacc); box-shadow: none; height: 60px !important; }
   #spCover { width: 56px; height: 56px; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
   #spTitle { font: 700 17px var(--ui); }
   .hint { font: 500 13px var(--ui); }
 
   /* meteo */
   #wxTemp { font-family: var(--num); font-weight: 700; font-size: 58px; }
-  .wxHours { border-top: 0; background: rgba(255,255,255,.04); border-radius: 18px; padding: 6px 4px; }
+  .wxHours { border-top: 0; background: rgba(var(--fg),.04); border-radius: 18px; padding: 6px 4px; }
   .wxHours b { font-family: var(--num); font-size: 17px; }
 
   /* pallino del menu: un punto rosso che diventa una X */
   #dot { width: 40px; height: 40px; top: calc(18px + var(--st)); right: calc(18px + var(--sr)); background: var(--glass);
     -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px var(--edge), 0 4px 14px rgba(0,0,0,.35); }
-  #dot::before { background: var(--accent); width: 12px; height: 12px; }
-  #dot.open { background: rgba(255,255,255,.12); }
+  #dot::before { background: var(--acc); width: 12px; height: 12px; }
+  #dot.open { background: rgba(var(--fg),.12); }
   #dot.open::before, #dot.open::after { background: var(--ink); }
 
   /* menu */
-  #menu { border-radius: var(--r); background: rgba(20,22,27,.9); -webkit-backdrop-filter: blur(24px) saturate(150%);
+  #menu { border-radius: var(--r); background: var(--menu); -webkit-backdrop-filter: blur(24px) saturate(150%);
     backdrop-filter: blur(24px) saturate(150%); box-shadow: inset 0 0 0 1px var(--edge), 0 20px 60px rgba(0,0,0,.6);
     top: calc(10px + var(--st)); right: calc(10px + var(--sr)); bottom: calc(10px + var(--sb)); padding: 18px 20px 22px; }
   #menu h2 { font: 600 12px var(--ui); letter-spacing: 1.2px; margin: 20px 4px 8px; }
-  .seg { background: rgba(255,255,255,.05); border-radius: 999px; padding: 4px; gap: 4px; }
+  .seg { background: rgba(var(--fg),.05); border-radius: 999px; padding: 4px; gap: 4px; }
   .seg button { border-radius: 999px; height: 42px; font: 600 15px var(--ui); transition: background .2s, color .2s; }
-  .seg button.on { background: var(--ink); color: #0b0d10; }
+  .seg button.on { background: var(--acc); color: var(--onacc); }
   #tabs { margin-right: 48px; }
-  #dest { border-radius: 999px; height: 50px; padding: 0 20px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--edge); }
-  #dest:focus { outline: none; box-shadow: inset 0 0 0 2px var(--blue); }
+  #dest { border-radius: 999px; height: 50px; padding: 0 20px; background: rgba(var(--fg),.06); box-shadow: inset 0 0 0 1px var(--edge); }
+  #dest:focus { outline: none; box-shadow: inset 0 0 0 2px var(--acc); }
   #results .row { border-bottom-color: var(--line); }
   #results button { border-bottom: 0; padding: 12px 6px; }
-  .toggles button { border-radius: 999px; border: 0; background: rgba(255,255,255,.05); height: 46px; padding: 0 16px; }
-  .toggles button.on { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
-  .places button { background: rgba(255,255,255,.1); height: 42px; }
-  .places button.unset { border: 1.5px dashed rgba(255,255,255,.2); }
-  .menuBtn { border-radius: 999px; height: 48px; background: rgba(255,255,255,.08); font-weight: 700; }
+  .toggles button { border-radius: 999px; border: 0; background: rgba(var(--fg),.05); height: 46px; padding: 0 16px; }
+  .toggles button.on { background: color-mix(in srgb, var(--acc) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--acc); }
+  .places button { background: rgba(var(--fg),.1); height: 42px; }
+  .places button.unset { border: 1.5px dashed rgba(var(--fg),.2); }
+  .menuBtn { border-radius: 999px; height: 48px; background: rgba(var(--fg),.08); font-weight: 700; }
   #stopNav { background: var(--accent); }
   .menuNote { margin: 8px 4px 0; }
 
@@ -319,6 +321,26 @@
   .panel { transition: opacity .25s; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   #eta, .nbEta { cursor: pointer; }
+
+  /* ---------- Tema chiaro (la mappa segue con i suoi colori) ---------- */
+  :root[data-theme="light"] {
+    --bg: #e6e8ec; --panel: #f6f7f9; --panel2: #ffffff; --ink: #11151c; --dim: #687180; --line: rgba(0,0,0,.08);
+    --glass: rgba(255,255,255,.74); --edge: rgba(0,0,0,.08); --fg: 17,21,28; --menu: rgba(248,249,251,.92); --mapbg: #eef0f3;
+  }
+  :root[data-theme="light"] .panel { box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 0 0 1px var(--edge); }
+  :root[data-theme="light"] #road { box-shadow: none; }
+  :root[data-theme="light"] #mapPanel::after { box-shadow: inset 0 0 0 1px var(--edge), inset 0 -60px 60px -40px rgba(255,255,255,.35); }
+  :root[data-theme="light"] .mapBtn, :root[data-theme="light"] #zoomBtns button { color: var(--ink); }
+  :root { color-scheme: dark; } :root[data-theme="light"] { color-scheme: light; }
+  html, body { background: var(--bg); color: var(--ink); }
+
+  /* colore della direzione */
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; padding: 2px 4px; }
+  .swatches button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--c);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); transition: transform .15s; }
+  .swatches button.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5.5px var(--c); transform: scale(1.05); }
+  .meArrow { fill: var(--acc); }
+  .meHalo { fill: color-mix(in srgb, var(--acc) 22%, transparent); }
   /* parcheggio, avvisi e segnaposto aggiunti in seguito: stesso stile */
   #parkRow { background: rgba(10,132,255,.12); border-radius: 999px; padding: 4px 4px 4px 18px; gap: 6px;
     box-shadow: inset 0 0 0 1px rgba(10,132,255,.25); font: 600 15px var(--ui); }
@@ -407,6 +429,13 @@
   </div>
 
   <section data-tab="map">
+    <h2>Tema</h2>
+    <div class="seg" id="segTheme">
+      <button data-v="auto">Sistema</button><button data-v="light">Chiaro</button><button data-v="dark">Scuro</button><button data-v="sun">Sole</button>
+    </div>
+    <p class="menuNote">Sistema segue l'iPhone. Sole: chiaro di giorno, scuro dall'imbrunire, calcolato sulla tua posizione.</p>
+    <h2>Colore della direzione</h2>
+    <div class="swatches" id="swatches"></div>
     <h2>Tipo di mappa</h2>
     <div class="seg" id="segMapType">
       <button data-v="vector">Cruscotto</button><button data-v="waze">Waze live</button>
@@ -423,6 +452,7 @@
       <button data-p="food"><i style="background:#ff453a"></i>🍽️ Ristoranti</button>
       <button data-p="hotel"><i style="background:#bf5af2"></i>🛏️ Hotel</button>
       <button data-p="refs"><i style="background:#1f8b4c"></i>🛣️ Numeri strade</button>
+      <button data-p="b3d"><i style="background:#8e9aaf"></i>🏙️ Palazzi 3D</button>
     </div>
     <p class="menuNote">I numeri delle strade sono A4, SS33… I luoghi compaiono avvicinando la mappa.</p>
   </section>
@@ -498,14 +528,14 @@ let routeData = { type: "FeatureCollection", features: [] }, styleOk = false, me
 function initMap() {
   map = new maplibregl.Map({ container: "map", style: STYLE_DARK, center: [9.19, 45.46], zoom: 15,
     attributionControl: { compact: true }, pitchWithRotate: false, fadeDuration: 0 });
-  map.on("style.load", () => { styleOk = true; minimalStyle(); addRouteLayer(); });
+  map.on("style.load", () => { styleOk = true; minimalStyle(); addRouteLayer(); paintMap(); });
   setTimeout(() => { if (!styleOk) map.setStyle(STYLE_FALLBACK); }, 8000);
   map.on("error", e => { if (!styleOk && e && e.error && /style/i.test(String(e.error.message))) map.setStyle(STYLE_FALLBACK); });
 
   const el = document.createElement("div");
   el.innerHTML = '<svg width="44" height="44" viewBox="0 0 44 44">' +
-    '<circle cx="22" cy="22" r="20" fill="rgba(255,59,48,.18)"/>' +
-    '<path d="M22 6 L33 34 L22 28 L11 34 Z" fill="#ff3b30" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
+    '<circle class="meHalo" cx="22" cy="22" r="20"/>' +
+    '<path class="meArrow" d="M22 6 L33 34 L22 28 L11 34 Z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
   me = new maplibregl.Marker({ element: el, rotationAlignment: "map", pitchAlignment: "viewport" });   // resta dritta anche con la mappa inclinata
 
   // Se sposti la mappa col dito smette di seguirti; 10 s dopo l'ultimo tocco torna da sola
@@ -573,6 +603,7 @@ function minimalStyle() {
       map.setLayoutProperty(l.id, "visibility", "none");
     else if (l.type !== "background") baseLayers.push(l);   // layer dello stile che "Completa" mostra
   }
+  addBuildings(vSrc, "building");
   // numero della strada: verde per le autostrade, blu per statali e provinciali
   map.addLayer({ id: "road-ref", type: "symbol", source: vSrc, "source-layer": "transportation_name", minzoom: 8,
     filter: ["all", ["has", "ref"], ["<=", ["get", "ref_length"], 8]],
@@ -592,15 +623,92 @@ function minimalStyle() {
   }
   applyPoi();
 }
+// Palazzi 3D: altezza dai dati della mappa, visibili da vicino
+function addBuildings(source, sourceLayer) {
+  if (map.getLayer("bld3d")) return;
+  map.addLayer(Object.assign({ id: "bld3d", type: "fill-extrusion", source, minzoom: 14.5,
+    paint: { "fill-extrusion-color": PAL[themeNow()].b3d, "fill-extrusion-opacity": .9,
+      "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], 14.5, 0, 15.5, ["coalesce", ["get", "render_height"], 9]],
+      "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0] } }, sourceLayer ? { "source-layer": sourceLayer } : {}));
+}
+
+// ---------- Colori della mappa, stile Apple: morbidi, chiari o scuri come l'interfaccia ----------
+const PAL = {
+  light: { land: "#f2f0ec", landuse: "#ece9e3", park: "#d3e8c8", water: "#a7d0f0", building: "#e4e1db", b3d: "#e9e6e1",
+    road: "#ffffff", casing: "#d6d2ca", motorway: "#fbd38d", mwCasing: "#e3a857", boundary: "#c9b9d6", label: "#5c6470", halo: "#ffffff" },
+  dark: { land: "#1b2130", landuse: "#1e2535", park: "#1d2c2a", water: "#142338", building: "#232b3b", b3d: "#2c3547",
+    road: "#3a4458", casing: "#121722", motorway: "#56627a", mwCasing: "#151a25", boundary: "#3b3550", label: "#a3acbb", halo: "#141924" },
+};
+function shade(hex, f) {   // f<0 scurisce, f>0 schiarisce
+  const n = parseInt(hex.slice(1), 16), ch = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f));
+  return "#" + ch.map(v => v.toString(16).padStart(2, "0")).join("");
+}
+function paintMap() {
+  if (!styleOk) return;
+  const P = PAL[themeNow()], set = (id, k, v) => { try { map.setPaintProperty(id, k, v); } catch (e) {} };
+  for (const l of map.getStyle().layers) {
+    const id = l.id, sl = l["source-layer"] || "", key = sl + " " + id;
+    if (/^(route|poi-|road-ref)/.test(id)) continue;
+    if (l.type === "background") set(id, "background-color", P.land);
+    else if (l.type === "fill") set(id, "fill-color", /water/.test(key) ? P.water : /building/.test(key) ? P.building
+      : /park|wood|grass|forest|landcover|green/.test(key) ? P.park : /landuse/.test(key) ? P.landuse : P.land);
+    else if (l.type === "line") {
+      if (/water/.test(key)) set(id, "line-color", P.water);
+      else if (sl === "transportation" || id === "roads") {
+        const cas = /casing|outline/.test(id), mw = /motorway|trunk/.test(id);
+        set(id, "line-color", id === "roads" ? ["match", ["get", "class"], "motorway", P.motorway, P.road]
+          : cas ? (mw ? P.mwCasing : P.casing) : (mw ? P.motorway : P.road));
+      } else if (sl === "boundary") set(id, "line-color", P.boundary);
+    } else if (l.type === "symbol" && l.layout && l.layout["text-field"] && !/^poi-/.test(id)) {
+      set(id, "text-color", P.label); set(id, "text-halo-color", P.halo);
+    } else if (l.type === "fill-extrusion") set(id, "fill-extrusion-color", P.b3d);
+  }
+  for (const k in POI) set("poi-" + k + "-name", "text-halo-color", P.halo);
+  set("route", "line-color", cfg.accent); set("route-casing", "line-color", shade(cfg.accent, -.45));
+}
+
+// ---------- Tema (chiaro/scuro) e colore della direzione ----------
+// Sole: chiaro tra alba e tramonto, calcolati con una formula approssimata (±10 min) sulla tua posizione
+function sunUp(lat, lon, d = new Date()) {
+  const r = Math.PI / 180, day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+  const decl = 23.44 * r * Math.sin(2 * Math.PI * (284 + day) / 365);
+  const cosH = (Math.sin(-0.833 * r) - Math.sin(lat * r) * Math.sin(decl)) / (Math.cos(lat * r) * Math.cos(decl));
+  if (cosH > 1) return false; if (cosH < -1) return true;
+  const H = Math.acos(cosH) / r / 15, B = 2 * Math.PI * (day - 81) / 364;
+  const noon = 12 - lon / 15 - (9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B)) / 60;
+  const h = d.getUTCHours() + d.getUTCMinutes() / 60;
+  return h > noon - H && h < noon + H;
+}
+const darkMQ = matchMedia("(prefers-color-scheme: dark)");
+function themeNow() {
+  const t = cfg.theme;
+  if (t === "light" || t === "dark") return t;
+  if (t === "sun") { const p = last || { lat: 45.46, lon: 9.19 }; return sunUp(p.lat, p.lon) ? "light" : "dark"; }
+  return darkMQ.matches ? "dark" : "light";
+}
+function applyTheme() {
+  const root = document.documentElement, th = themeNow(), a = cfg.accent;
+  root.dataset.theme = th;
+  root.style.setProperty("--acc", a);
+  const n = parseInt(a.slice(1), 16), lum = (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255;
+  root.style.setProperty("--onacc", lum > .65 ? "#11151c" : "#ffffff");   // testo leggibile sui colori chiari
+  document.querySelector('meta[name="theme-color"]').content = th === "light" ? "#e6e8ec" : "#0b0d10";
+  paintMap();
+  try { if (nav && nav.man && nav.man.length) navUpdate(last); } catch (e) {}   // all'avvio nav non esiste ancora
+}
+darkMQ.addEventListener("change", applyTheme);
+setInterval(() => { if (cfg.theme === "sun") applyTheme(); }, 300000);
+
 function applyPoi() {
   for (const k in POI) for (const id of ["poi-" + k, "poi-" + k + "-name"])
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", cfg.poi[k] ? "visible" : "none");
   if (map.getLayer("road-ref")) map.setLayoutProperty("road-ref", "visibility", cfg.poi.refs ? "visible" : "none");
+  if (map.getLayer("bld3d")) map.setLayoutProperty("bld3d", "visibility", cfg.poi.b3d ? "visible" : "none");
   applyDetail();
 }
 // "Solo strade": restano lo sfondo e le linee delle strade; niente acqua, edifici, parchi, nomi
 function applyDetail() {
-  for (const l of baseLayers) if (map.getLayer(l.id) && !/^(route|poi-|road-ref)/.test(l.id)) {
+  for (const l of baseLayers) if (map.getLayer(l.id) && !/^(route|poi-|road-ref|bld3d)/.test(l.id)) {
     const road = l.type === "line" && (l["source-layer"] === "transportation" || l.id === "roads");
     map.setLayoutProperty(l.id, "visibility", cfg.detail === "full" || road ? "visible" : "none");
   }
@@ -625,9 +733,9 @@ function addRouteLayer() {
   if (map.getSource("route")) return;
   map.addSource("route", { type: "geojson", data: routeData });
   map.addLayer({ id: "route-casing", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#063d7a", "line-width": 11 } });
+    paint: { "line-color": shade(cfg.accent, -.45), "line-width": 11 } });
   map.addLayer({ id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#0a84ff", "line-width": 7 } });
+    paint: { "line-color": cfg.accent, "line-width": 7 } });
 }
 function setRoute(shape) {   // shape: [[lat, lon], ...] oppure null
   routeData = { type: "FeatureCollection", features: shape ? [{ type: "Feature", properties: {},
@@ -780,7 +888,7 @@ function showWeather(w) {
 const ANDROID = /Android/i.test(navigator.userAgent);
 const cfg = Object.assign({ mapType: "vector", music: "apple", mode: "auto", voice: "on", tab: "nav",
   detail: "roads", slots: ["speed", "music"], zoom: "0", poi: { fuel: true, bar: true, food: true, hotel: true, refs: true },
-  avoid: { highways: false, tolls: false, unpaved: false } },
+  avoid: { highways: false, tolls: false, unpaved: false }, theme: "auto", accent: "#0a84ff" },
   JSON.parse(localStorage.getItem("cfg") || "{}"));
 const saveCfg = () => localStorage.setItem("cfg", JSON.stringify(cfg));
 
@@ -977,6 +1085,13 @@ function seg(id, key, after) {
 seg("segMapType", "mapType", applyMapType);
 if (cfg.poi.refs === undefined) cfg.poi.refs = true;
 seg("segDetail", "detail", applyDetail);
+if (cfg.poi.b3d === undefined) cfg.poi.b3d = true;
+seg("segTheme", "theme", applyTheme);
+const ACCENTS = ["#0a84ff", "#5ac8fa", "#30d158", "#ffd60a", "#ff9f0a", "#ff3b30", "#ff375f", "#bf5af2"];
+$("swatches").innerHTML = ACCENTS.map(c => `<button data-c="${c}" style="--c:${c}" aria-label="Colore ${c}"></button>`).join("");
+const paintSw = () => $("swatches").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.c === cfg.accent));
+$("swatches").querySelectorAll("button").forEach(b => b.onclick = () => { cfg.accent = b.dataset.c; saveCfg(); paintSw(); applyTheme(); });
+paintSw(); applyTheme();
 // schede del menu
 function showTab(t) {
   cfg.tab = t; saveCfg(); $("menu").dataset.tab = t;
@@ -1294,7 +1409,7 @@ document.querySelectorAll("#eta, .nbEta").forEach(el => el.addEventListener("cli
 // Icona della manovra: freccia ruotata secondo il tipo Valhalla
 const TURN = { 9: 45, 10: 90, 11: 135, 12: 180, 13: -180, 14: -135, 15: -90, 16: -45, 18: 45, 19: -45, 20: 45, 21: -45, 23: 30, 24: -30, 37: 30, 38: -30 };
 function drawManeuver(m) {
-  const g = $("manShape"), c = "#0a84ff";
+  const g = $("manShape"), c = cfg.accent;
   if (!m) { g.innerHTML = `<circle cx="24" cy="24" r="8" fill="${c}" opacity=".4"/>`; return; }
   if ([4, 5, 6].includes(m.type)) { g.innerHTML = `<path d="M24 44s-13-14-13-23a13 13 0 0 1 26 0c0 9-13 23-13 23z" fill="${c}"/><circle cx="24" cy="21" r="5" fill="#15181d"/>`; return; }
   if (m.type === 26 || m.type === 27) { g.innerHTML = roundaboutSvg(m, c); return; }
@@ -1348,7 +1463,7 @@ function roundaboutSvg(m, c) {
   return `<circle cx="24" cy="22" r="${r}" fill="none" stroke="${c}" stroke-width="3" opacity=".3"/>` +
     `<path d="M24 47V34A${r} ${r} 0 ${180 - a > 180 ? 1 : 0} 0 ${pt(a)}" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>` +
     `<g transform="rotate(${a} 24 22)"><path d="M24 10V2M19 7l5-5 5 5" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>` +
-    (n ? `<text x="24" y="22" dy=".36em" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" font-family="-apple-system,system-ui,sans-serif">${n}</text>` : "");
+    (n ? `<text x="24" y="22" dy=".36em" text-anchor="middle" font-size="17" font-weight="800" style="fill:var(--ink)" font-family="-apple-system,system-ui,sans-serif">${n}</text>` : "");
 }
 
 // ---------- Avvio ----------

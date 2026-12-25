@@ -26,6 +26,11 @@ Il menu ha quattro schede:
 
 In **🧭 Naviga** puoi anche scegliere lo **zoom in navigazione** attorno alla tua freccia: Vicinissimo, Vicino, Auto o Lontano. Durante la navigazione puoi cambiarlo al volo con i tasti ＋ e － sulla mappa.
 
+**Aspetto (menu → 🗺️ Mappa):**
+- **Tema**: Sistema (segue chiaro o scuro dell'iPhone), Chiaro, Scuro oppure Sole (chiaro di giorno, scuro dall'imbrunire, in base alla tua posizione). Cambiano sia la mappa, con colori morbidi in stile Apple, sia tutta l'interfaccia.
+- **Colore della direzione**: 8 colori per percorso, freccia, arco del tachimetro, icona della svolta e parti attive del menu.
+- **🏙️ Palazzi 3D**: si vedono da vicino, soprattutto con la mappa inclinata durante la navigazione.
+
 Altre comodità:
 - **Parte subito** all'apertura, senza schermata di avvio. Il permesso per la bussola, quando serve, si chiede al primo tocco.
 - **Riprende la navigazione** se l'app si chiude o si ricarica: per esempio se passi a un'altra app e torni.

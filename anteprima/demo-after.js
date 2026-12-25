@@ -19,13 +19,14 @@
 
   // Mappa di prova: stessi simboli del cruscotto vero, presi dalla sorgente "pois" finta
   window.minimalStyle = () => {
-    baseLayers = map.getStyle().layers.filter(l => l.type !== "background");
+    baseLayers = map.getStyle().layers.filter(l => l.type !== "background" && !/^route/.test(l.id));
+    addBuildings("bld", null);
     addPoiIcons();
     for (const k in POI) addPoiLayer(k, "pois", null, ["==", ["get", "cat"], k]);
     applyPoi();
   };
   // la mappa di prova può essersi già caricata prima di questo file
-  if (styleOk && !map.getLayer("poi-fuel")) window.minimalStyle();
+  if (styleOk && !map.getLayer("poi-fuel")) { window.minimalStyle(); paintMap(); }
 
   // La mappa di Waze non si può incorporare qui
   window.wazeUpdate = () => {
