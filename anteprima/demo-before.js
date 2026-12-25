@@ -50,6 +50,7 @@
     return out;
   }
   const m = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r; return Math.hypot(x, y) * 6371000; };
+  let rotonda = false;   // ultima ricerca con "rotonda" -> percorso con rotatoria
   function route(from, to) {
     const [i0, j0] = snapNode(from.lat, from.lon), [i1, j1] = snapNode(to.lat, to.lon);
     // l'auto è su una via orizzontale (riga) o verticale (colonna): prosegue su quella, poi una sola svolta
@@ -63,6 +64,12 @@
       const d1 = [corner[0] - from.lat, corner[1] - from.lon], d2 = [node(i1, j1)[0] - corner[0], node(i1, j1)[1] - corner[1]];
       const right = d1[1] * d2[0] - d1[0] * d2[1] < 0;   // segno del prodotto vettoriale (x = lon, y = lat)
       const ins = `Svolta a ${right ? "destra" : "sinistra"} in ${second}.`;
+      if (rotonda) {   // destinazione cercata con "rotonda": la svolta diventa una rotatoria (Valhalla: 26 ingresso + 27 uscita)
+        const n = right ? 1 : 3, b0 = bear(pts[k - 1], corner), b1 = bear(corner, pts[k + 1]);
+        const r = `Alla rotatoria prendi la ${n}ª uscita in ${second}.`;
+        man.push({ type: 26, instruction: r, verbal_pre_transition_instruction: r, verbal_transition_alert_instruction: r, roundabout_exit_count: n, bearing_before: b0, bearing_after: (b0 + 90) % 360, begin_shape_index: k },
+          { type: 27, instruction: `Esci dalla rotatoria in ${second}.`, bearing_before: (b1 + 270) % 360, bearing_after: b1, begin_shape_index: k });
+      } else
       man.push({ type: right ? 10 : 15, instruction: ins, verbal_pre_transition_instruction: ins, verbal_transition_alert_instruction: ins, begin_shape_index: k });
     }
     man.push({ type: 4, instruction: "Sei arrivato a destinazione.", verbal_pre_transition_instruction: "Sei arrivato a destinazione.", begin_shape_index: pts.length - 1 });
@@ -94,6 +101,7 @@
     if (url.includes("bigdatacloud.net")) return json({ city: "Milano" });
     if (url.includes("photon.komoot.io")) {
       const q = decodeURIComponent((url.match(/q=([^&]*)/) || [])[1] || "Luogo");
+      rotonda = /rotond/i.test(q);
       const t = q.charAt(0).toUpperCase() + q.slice(1);
       return json({ features: [[3, 3, t, "Milano"], [-3, 2, t + " 2", "Sesto San Giovanni"], [2, -3, "Via " + t, "Monza"]].map(([i, j, name, city]) =>
         ({ geometry: { coordinates: [C.lon + j * DLON + .0004, C.lat + i * DLAT + .0003] }, properties: { name, city, country: "Italia" } })) });
