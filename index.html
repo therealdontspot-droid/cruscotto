@@ -386,10 +386,28 @@ function initMap() {
     '<path d="M22 6 L33 34 L22 28 L11 34 Z" fill="#ff3b30" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
   me = new maplibregl.Marker({ element: el, rotationAlignment: "map", pitchAlignment: "viewport" });   // resta dritta anche con la mappa inclinata
 
-  // Se sposti la mappa col dito smette di seguirti
-  const free = e => { if (e.originalEvent) { follow = false; $("recenter").style.display = "flex"; } };
-  map.on("dragstart", free); map.on("rotatestart", free);
-  $("recenter").onclick = () => { follow = true; $("recenter").style.display = "none"; if (last) centerOn(last, true); };
+  // Se sposti la mappa col dito smette di seguirti; 10 s dopo l'ultimo tocco torna da sola
+  const free = e => { if (e.originalEvent) { follow = false; $("recenter").style.display = "flex"; armRecenter(); } };
+  for (const ev of ["dragstart", "rotatestart", "zoomstart", "pitchstart"]) map.on(ev, free);
+  map.on("moveend", e => { if (e.originalEvent && !follow) armRecenter(); });   // i 10 s contano dalla fine del gesto
+  // dita sulla mappa: finché ci sono la telecamera non si muove, se no il gesto verrebbe annullato
+  map.getCanvasContainer().addEventListener("pointerdown", e => fingers.add(e.pointerId));
+  for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, e => fingers.delete(e.pointerId));
+  $("recenter").onclick = recenter;
+}
+let recenterTimer = null, fingers = new Set();
+function recenter() {
+  clearTimeout(recenterTimer);
+  follow = true; $("recenter").style.display = "none"; if (last) centerOn(last, true);
+}
+function armRecenter() {
+  clearTimeout(recenterTimer);
+  recenterTimer = setTimeout(() => {
+    if (follow) return;
+    // col dito ancora sulla mappa, menu aperto o mappa Waze: rimanda
+    if (fingers.size || map.isMoving() || cfg.mapType === "waze" || $("menu").classList.contains("open")) return armRecenter();
+    recenter();
+  }, 10000);
 }
 
 // ---------- Mappa minimalista: solo numeri delle strade e i luoghi scelti ----------
@@ -515,7 +533,7 @@ function animateTo(tgt, p, dur) {
     const cur = { lat: L(from.lat, tgt.lat), lon: L(from.lon, tgt.lon), rot: A(from.rot, tgt.rot), camB: A(from.camB, tgt.camB) };
     const cv = { zoom: L(fromV.zoom, v.zoom), pitch: L(fromV.pitch, v.pitch), pad: L(fromV.pad, v.pad) };
     me.setLngLat([cur.lon, cur.lat]); me.setRotation(cur.rot);
-    if (follow) map.jumpTo({ center: [cur.lon, cur.lat], bearing: cur.camB, zoom: cv.zoom, pitch: cv.pitch,
+    if (follow && !fingers.size) map.jumpTo({ center: [cur.lon, cur.lat], bearing: cur.camB, zoom: cv.zoom, pitch: cv.pitch,
       padding: { top: cv.pad, bottom: 0, left: 0, right: 0 } });
     shown = cur; shownV = cv;
     if (t < 1) requestAnimationFrame(step);
