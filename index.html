@@ -92,7 +92,9 @@
   .ctlRow { display: grid !important; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; }
   #music[data-mode="spOn"] .ctlRow { display: grid !important; }
   .ctlRow .mBtn { height: 56px; }
-  #spMsg { font-size: 15px; min-height: 20px; }
+  #spMsg { position: absolute; z-index: 950; top: 16px; left: 50%; transform: translateX(-50%); margin: 0;
+    background: #1f242b; color: var(--ink); font-size: 15px; padding: 10px 18px; border-radius: 14px; }
+  #spMsg:empty { display: none; }
 
   /* Avvio e rotazione */
   .overlay { position: fixed; inset: 0; z-index: 1000; background: var(--bg);
@@ -100,8 +102,6 @@
     text-align: center; padding: 24px; }
   .overlay h1 { font-size: 34px; }
   .overlay p { color: var(--dim); font-size: 17px; max-width: 460px; line-height: 1.4; }
-  #startBtn { border: 0; border-radius: 18px; background: var(--accent); color: #fff;
-    font: 700 22px -apple-system, system-ui; height: 64px; padding: 0 48px; }
   #rotate { display: none; }
   @media (orientation: portrait) { #rotate { display: flex; } }
 
@@ -276,6 +276,7 @@
     <div class="hint" data-m="spOff">Spotify non è collegato</div>
     <button class="mBtn" data-m="spOff" id="spConnect2" style="--c:#1db954">Collega Spotify</button>
   </div>
+  <p id="spMsg"></p>
 </div>
 
 <button id="dot" aria-label="Menu"></button>
@@ -344,12 +345,6 @@
   </section>
 </div>
 
-<div class="overlay" id="start">
-  <h1>Cruscotto</h1>
-  <p>Telefono sul supporto, in orizzontale. Premi Avvia e consenti posizione e bussola.</p>
-  <button id="startBtn">Avvia</button>
-  <p id="spMsg"></p>
-</div>
 
 <div class="overlay" id="rotate">
   <h1>↻</h1>
@@ -747,13 +742,16 @@ async function spCallback() {   // al ritorno da Spotify
   history.replaceState(null, "", SP_REDIRECT);
   const verifier = localStorage.getItem("sp_verifier"), state = localStorage.getItem("sp_state");
   localStorage.removeItem("sp_verifier"); localStorage.removeItem("sp_state");
-  if (q.has("error")) { $("spMsg").textContent = "Spotify: accesso annullato."; return; }
-  if (!verifier || q.get("state") !== state) { $("spMsg").textContent = "Collegamento non verificato: riprova da qui."; return; }
+  if (q.has("error")) return spMsg("Spotify: accesso annullato.");
+  if (!verifier || q.get("state") !== state) return spMsg("Collegamento non verificato: riprova dal menu.");
   try {
     spSave(await spToken({ client_id: spClientId(), grant_type: "authorization_code", code: q.get("code"),
       redirect_uri: SP_REDIRECT, code_verifier: verifier }));
-    $("spMsg").textContent = "Spotify collegato ✓";
-  } catch (e) { $("spMsg").textContent = "Spotify non ha accettato il collegamento (" + e.message + ")."; }
+    spMsg("Spotify collegato ✓");
+  } catch (e) { spMsg("Spotify non ha accettato il collegamento (" + e.message + ")."); }
+}
+function spMsg(t) {   // avviso breve in alto, sparisce da solo
+  $("spMsg").textContent = t; setTimeout(() => $("spMsg").textContent = "", 6000);
 }
 
 async function spAccess() {
@@ -1134,24 +1132,26 @@ spUi(); updateLinks();
 initMap();
 applyPanels();
 applyMapType();
-$("startBtn").onclick = async () => {
-  $("start").style.display = "none";
-  keepAwake();
-  if (ANDROID) {   // nel browser Android: schermo intero e orizzontale bloccato
-    try { await document.documentElement.requestFullscreen(); await screen.orientation.lock("landscape"); } catch (e) {}
-  }
-  try {
-    if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) {
-      if (await DeviceOrientationEvent.requestPermission() === "granted") addEventListener("deviceorientation", onOrient);
-    } else if ("ondeviceorientationabsolute" in window) addEventListener("deviceorientationabsolute", onOrient);
-    else addEventListener("deviceorientation", onOrient);
-  } catch (e) {}
-  navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
-  setTimeout(() => map.resize(), 300);
-  if (nav) navRoute(true);
-  spRefresh();
-  if (!spTimer) spTimer = setInterval(spRefresh, 5000);
-};
+// Parte subito: GPS, schermo acceso, bussola (dove non serve permesso), Spotify
+keepAwake();
+if (typeof DeviceOrientationEvent === "undefined" || !DeviceOrientationEvent.requestPermission)
+  addEventListener("ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation", onOrient);
+navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+if (nav) navRoute(true);
+spRefresh();
+if (!spTimer) spTimer = setInterval(spRefresh, 5000);
+
+// Al primo tocco: ciò che il browser concede solo dopo un gesto (bussola iPhone, schermo intero Android, voce)
+function firstTouch() {
+  for (const t of ["touchend", "click"]) removeEventListener(t, firstTouch, true);
+  if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission)
+    DeviceOrientationEvent.requestPermission().then(r => { if (r === "granted") addEventListener("deviceorientation", onOrient); }).catch(() => {});
+  if (ANDROID && !document.fullscreenElement)
+    document.documentElement.requestFullscreen().then(() => screen.orientation.lock("landscape")).catch(() => {});
+  if (!wakeLock || wakeLock.released) keepAwake();
+  if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+}
+for (const t of ["touchend", "click"]) addEventListener(t, firstTouch, true);
 addEventListener("resize", () => setTimeout(() => map.resize(), 300));
 </script>
 </body>
