@@ -543,6 +543,19 @@
   .places button.addStop, #results .addStop { width: auto !important; flex: none; height: 32px; padding: 0 12px !important;
     margin: 0 4px; border-radius: 999px !important; border: 0 !important; font: 600 13px var(--ui) !important;
     background: color-mix(in srgb, var(--acc) 16%, transparent) !important; color: var(--acc) !important; align-self: center; }
+  /* ---------- Percorsi alternativi (pillole nell'anteprima) ---------- */
+  #preview { flex-wrap: wrap; row-gap: 8px; }
+  #pvAlts { flex: 1 0 100%; display: flex; gap: 8px; margin-left: -12px; }
+  #pvAlts:empty { display: none; }
+  #preview .pvText { flex: 1 1 140px; }   /* base non nulla: così va a capo sotto le pillole invece di sparire */
+  #preview .pvAlt { flex: 1 1 0; min-width: 0; height: 46px; padding: 0 12px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1px; background: rgba(var(--fg),.06); color: var(--ink); font: 600 15px var(--ui);
+    box-shadow: inset 0 0 0 1px var(--edge); transition: background .2s, color .2s; }
+  .pvAlt span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pvAlt b { font: 700 16px var(--num); letter-spacing: .2px; }
+  .pvAlt small { font: 600 11px var(--ui); color: var(--dim); text-transform: uppercase; letter-spacing: .6px; white-space: nowrap; }
+  #preview .pvAlt.on { background: var(--acc); color: var(--onacc); box-shadow: 0 4px 14px color-mix(in srgb, var(--acc) 35%, transparent); }
+  .pvAlt.on small { color: inherit; opacity: .8; }
 </style>
 </head>
 <body>
@@ -554,6 +567,7 @@
     <button class="mapBtn" id="recenter">◎ Centra</button>
     <div id="zoomBtns"><button data-z="0.5" aria-label="Avvicina">＋</button><span id="zoomLbl">Auto</span><button data-z="-0.5" aria-label="Allontana">－</button></div>
     <div id="preview" role="dialog" aria-label="Anteprima del percorso">
+      <div id="pvAlts" aria-label="Percorsi"></div>
       <div class="pvText"><div id="pvName"></div><div class="pvMeta"><b id="pvTime"></b><span id="pvSub"></span></div></div>
       <button id="pvCancel">Annulla</button><button id="pvGo">Parti</button>
     </div>
@@ -757,7 +771,7 @@ const STYLE_FALLBACK = { version: 8, sources: { osm: { type: "raster", tileSize:
   tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], attribution: "© OpenStreetMap" } },
   layers: [{ id: "osm", type: "raster", source: "osm",
     paint: { "raster-brightness-max": .45, "raster-saturation": -.7, "raster-contrast": .1 } }] };
-let routeData = { type: "FeatureCollection", features: [] }, styleOk = false, meOn = false;
+let routeData = { type: "FeatureCollection", features: [] }, altData = { type: "FeatureCollection", features: [] }, styleOk = false, meOn = false;
 
 function initMap() {
   map = new maplibregl.Map({ container: "map", style: STYLE_DARK, center: [9.19, 45.46], zoom: 15,
@@ -780,6 +794,22 @@ function initMap() {
   map.getCanvasContainer().addEventListener("pointerdown", e => fingers.add(e.pointerId));
   for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, e => fingers.delete(e.pointerId));
   $("recenter").onclick = recenter;
+  // tocco su un'alternativa nell'anteprima: la sceglie. Dove i percorsi si sovrappongono vince quello già scelto.
+  map.on("click", "route-alt-hit", e => {
+    if (!pv || !pv.routes) return;
+    const d = pv.routes.map((r, i) => pxDist(e.point, r.shape) - (i === pv.sel ? 4 : 0));
+    const i = d.indexOf(Math.min(...d));
+    if (i !== pv.sel) showPreview(pv.dest, pv.routes, i);
+  });
+}
+function pxDist(pt, shape) {   // distanza in pixel tra un punto dello schermo e una linea [[lat, lon], ...]
+  let best = Infinity, a = map.project([shape[0][1], shape[0][0]]);
+  for (let k = 1; k < shape.length; k++) {
+    const b = map.project([shape[k][1], shape[k][0]]), dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l)) : 0;
+    best = Math.min(best, Math.hypot(pt.x - a.x - t * dx, pt.y - a.y - t * dy)); a = b;
+  }
+  return best;
 }
 let recenterTimer = null, fingers = new Set();
 function recenter() {
@@ -899,6 +929,7 @@ function paintMap() {
   }
   for (const k in POI) set("poi-" + k + "-name", "text-halo-color", P.halo);
   set("route", "line-color", cfg.accent); set("route-casing", "line-color", shade(cfg.accent, -.45));
+  set("route-alt", "line-color", cfg.accent); set("route-alt-casing", "line-color", shade(cfg.accent, -.45));
 }
 
 // ---------- Tema (chiaro/scuro) e colore della direzione ----------
@@ -966,6 +997,14 @@ function roadAt(p) {
 function addRouteLayer() {
   if (map.getSource("route")) return;
   map.addSource("route", { type: "geojson", data: routeData });
+  // percorsi alternativi dell'anteprima: sotto quello scelto, più tenui; "route-alt-hit" è invisibile e largo, per toccarli col dito
+  map.addSource("route-alt", { type: "geojson", data: altData });
+  map.addLayer({ id: "route-alt-casing", type: "line", source: "route-alt", layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": shade(cfg.accent, -.45), "line-width": 10, "line-opacity": .45 } });
+  map.addLayer({ id: "route-alt", type: "line", source: "route-alt", layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": cfg.accent, "line-width": 6, "line-opacity": .45 } });
+  map.addLayer({ id: "route-alt-hit", type: "line", source: "route-alt", layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": "#000", "line-width": 36, "line-opacity": 0 } });
   map.addLayer({ id: "route-casing", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" },
     paint: { "line-color": shade(cfg.accent, -.45), "line-width": 11 } });
   map.addLayer({ id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" },
@@ -976,6 +1015,12 @@ function setRoute(shape) {   // shape: [[lat, lon], ...] oppure null
     geometry: { type: "LineString", coordinates: shape.map(([la, lo]) => [lo, la]) } }] : [] };
   const src = map.getSource("route");
   if (src) src.setData(routeData);
+}
+function setAlts(routes, sel) {   // linee tenui delle alternative (tutte tranne la scelta); null = nessuna
+  altData = { type: "FeatureCollection", features: (routes || []).map((r, i) => i === sel ? null : { type: "Feature", properties: { i },
+    geometry: { type: "LineString", coordinates: r.shape.map(([la, lo]) => [lo, la]) } }).filter(Boolean) };
+  const src = map.getSource("route-alt");
+  if (src) src.setData(altData);
 }
 
 function zoomFor(kmh) { return kmh < 30 ? 16.5 : kmh < 70 ? 15.5 : kmh < 110 ? 14.5 : 13.5; }
@@ -1750,12 +1795,14 @@ function routeFrom() {
   if (last.kmh >= 10 && heading != null) { from.heading = Math.round(heading); from.heading_tolerance = 45; }
   return from;
 }
-// Chiede il percorso e lo prepara per la guida. Restituisce un array di percorsi: oggi uno solo;
-// per le alternative basta aggiungere "alternates" alla richiesta: Valhalla le mette in j.alternates.
-async function fetchRoutes(from, dest, stops = []) {
+// Chiede il percorso e lo prepara per la guida. Restituisce un array di percorsi: il primo è quello consigliato,
+// poi le alternative se alts > 0 (Valhalla "alternates": fino a quel numero, possono essere meno o nessuna;
+// non valgono con le tappe). Durante la guida (navRoute, ricalcoli) non si chiedono: servono solo nell'anteprima.
+async function fetchRoutes(from, dest, stops = [], alts = 0) {
   // "break": Valhalla divide il percorso in gambe e dà la manovra d'arrivo a ogni tappa
   const req = { locations: [from, ...stops.map(t => ({ lat: t.lat, lon: t.lon, type: "break" })), { lat: dest.lat, lon: dest.lon }], costing: dest.costing || cfg.mode,
     language: "it-IT", units: "kilometers", turn_lanes: true, costing_options: dest.costing ? {} : avoidOpts(true) };   // a piedi niente "evita"
+  if (alts) req.alternates = alts;
   const strict = (req.costing_options[cfg.mode] || {}).exclude_unpaved;
   const j = await valhalla(req).catch(e => { if (!strict) throw e; req.costing_options = avoidOpts(false); return valhalla(req); });
   return [j, ...(j.alternates || [])].map(a => parseTrip(a.trip, from));
@@ -1797,7 +1844,7 @@ async function navRoute(force) {
 
 // ---------- Anteprima del percorso prima di partire ----------
 // La mappa smette di seguirti e mostra tutto il percorso; in basso tempo, km, arrivo e i tasti Parti / Annulla.
-// pv = { dest, routes, sel }: routes è un array (oggi un percorso), sel l'indice di quello scelto.
+// pv = { dest, routes, sel }: routes è un array (il consigliato e fino a 2 alternative), sel l'indice di quello scelto.
 let pv = null, pvPin = null;
 function previewNav(dest) {
   toggleMenu(false);
@@ -1819,7 +1866,7 @@ async function previewRoute() {
   if (!p || !last || p.busy) return;
   p.busy = true; p.wait = false;
   try {
-    const routes = await fetchRoutes(routeFrom(), p.dest);
+    const routes = await fetchRoutes(routeFrom(), p.dest, [], 2);
     if (pv === p) showPreview(p.dest, routes, 0);
   } catch (e) {
     if (pv === p) { $("pvTime").textContent = ""; $("pvSub").textContent = "Percorso non trovato: con Parti riprovo durante la guida"; }
@@ -1828,12 +1875,28 @@ async function previewRoute() {
 function showPreview(dest, routes, sel) {
   pv = Object.assign(pv || {}, { dest, routes, sel });
   const r = routes[sel];
-  setRoute(r.shape);   // le alternative andranno disegnate qui, più tenui, sotto quella scelta
-  const min = Math.max(1, Math.round(r.time / 60));
-  $("pvTime").textContent = min < 60 ? min + " min" : Math.floor(min / 60) + " h " + String(min % 60).padStart(2, "0");
+  setRoute(r.shape); setAlts(routes, sel);   // le alternative, più tenui, sotto quella scelta
+  $("pvTime").textContent = fmtMin(r.time);
+  // una pillola per percorso (solo se ce n'è più di uno): tempo · km; sotto "più veloce" o quanto ci metti in più
+  const fast = Math.min(...routes.map(x => x.time)), fi = routes.findIndex(x => x.time === fast), box = $("pvAlts");
+  box.innerHTML = "";
+  if (routes.length > 1) routes.forEach((x, i) => {
+    const b = document.createElement("button"), extra = Math.round(x.time / 60) - Math.round(fast / 60);   // come i minuti scritti
+    b.className = "pvAlt" + (i === sel ? " on" : "");
+    b.innerHTML = "<span><b></b> · </span><small></small>";
+    b.querySelector("b").textContent = fmtMin(x.time); b.querySelector("span").append(fmtDist(x.total));
+    b.querySelector("small").textContent = i === fi ? "più veloce" : extra < 1 ? "tempo simile" : "+" + extra + " min";
+    b.setAttribute("aria-pressed", i === sel);
+    b.onclick = () => { if (pv && pv.routes === routes) showPreview(pv.dest, routes, i); };
+    box.appendChild(b);
+  });
   $("pvSub").textContent = fmtDist(r.total) + " · arrivo " +
     new Date(Date.now() + r.time * 1000).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
   fitPreview(routes.flatMap(x => x.shape));
+}
+function fmtMin(s) {
+  const min = Math.max(1, Math.round(s / 60));
+  return min < 60 ? min + " min" : Math.floor(min / 60) + " h " + String(min % 60).padStart(2, "0");
 }
 // Inquadra i punti lasciando spazio al pannello in basso e a ciò che copre la mappa a destra
 function fitPreview(pts) {
@@ -1856,6 +1919,7 @@ function closePreview() {
   if (!pv) return;
   pv = null;
   $("mapPanel").classList.remove("preview");
+  setAlts(null); $("pvAlts").innerHTML = "";
   if (pvPin) pvPin.remove();
 }
 function cancelPreview() {
