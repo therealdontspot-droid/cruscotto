@@ -290,7 +290,7 @@
   .wxHours b { font-family: var(--num); font-size: 17px; }
 
   /* pallino del menu: un punto rosso che diventa una X */
-  #dot { width: 40px; height: 40px; top: calc(18px + var(--st)); right: calc(18px + var(--sr)); background: var(--glass);
+  #dot { width: 44px; height: 44px; top: calc(16px + var(--st)); right: calc(16px + var(--sr)); background: var(--glass);
     -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px var(--edge), 0 4px 14px rgba(0,0,0,.35); }
   #dot::before { background: var(--acc); width: 12px; height: 12px; }
   #dot.open { background: rgba(var(--fg),.12); }
@@ -345,7 +345,7 @@
   #parkRow { background: rgba(10,132,255,.12); border-radius: 999px; padding: 4px 4px 4px 18px; gap: 6px;
     box-shadow: inset 0 0 0 1px rgba(10,132,255,.25); font: 600 15px var(--ui); }
   #parkGo { background: var(--blue); color: #fff; }
-  #parkForget { width: 42px; padding: 0; }
+  #parkForget { width: 48px; min-height: 48px; padding: 0; }
   #spMsg { background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 999px;
     box-shadow: inset 0 0 0 1px var(--edge), 0 8px 24px rgba(0,0,0,.4); font: 600 15px var(--ui); }
   .parkPin { box-shadow: 0 4px 12px rgba(0,0,0,.45); font-family: var(--num) !important; }
@@ -648,7 +648,11 @@
 
   /* Schermate a tutto schermo (impostazioni da fermo): .screen dentro #screens, vedi openScreen() */
   #screens { position: fixed; inset: 0; z-index: 980; pointer-events: none; overflow: hidden; }
-  .screen { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; visibility: hidden;
+  /* con una schermata aperta tutto il contenitore riceve il dito: su iPhone lo scorrimento dentro un contenitore
+     "pointer-events: none" spesso non parte, e qualche tocco va perso */
+  #screens.on { pointer-events: auto; }
+  .screen button, .screen a, .screen input { cursor: pointer; touch-action: manipulation; }
+  .screen { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; visibility: hidden; overflow: hidden;
     transform: translateX(100%); transition: transform .34s cubic-bezier(.2,.9,.3,1), visibility 0s .34s; }
   .screen.open { transform: none; visibility: visible; pointer-events: auto; transition: transform .34s cubic-bezier(.2,.9,.3,1); }
   .scrHead { display: flex; align-items: center; gap: 16px; flex: none;
@@ -656,7 +660,8 @@
   .scrHead h1 { font: 700 28px var(--ui); letter-spacing: .2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .scrBack { height: 48px; border: 0; border-radius: 999px; padding: 0 20px 0 14px; flex: none;
     background: rgba(var(--fg),.06); box-shadow: inset 0 0 0 1px var(--edge); color: var(--acc); font: 600 18px var(--ui); }
-  .scrBody { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  /* min-height 0: senza, in una colonna flex il corpo cresce quanto il contenuto e non scorre mai */
+  .scrBody { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
     gap: 10px; align-content: start; padding: 6px calc(24px + var(--sr)) calc(24px + var(--sb)) calc(24px + var(--sl)); }
   .scrItem { min-height: 72px; border: 0; border-radius: 24px; background: rgba(var(--fg),.06); box-shadow: inset 0 0 0 1px var(--edge);
     color: var(--ink); font: 600 19px var(--ui); display: flex; align-items: center; gap: 12px; padding: 10px 20px 10px 22px; text-align: left; }
@@ -2505,6 +2510,8 @@ function openScreen(id) {
   const s = $("scr-" + id);
   if (!s) return;
   if (!scrStack.includes(s)) scrStack.push(s);
+  s.style.zIndex = scrStack.length;   // l'ultima aperta sta sempre sopra, qualunque sia il suo posto nella pagina
+  $("screens").classList.add("on");
   s.shows.forEach(f => f());
   s.classList.add("open");
 }
@@ -2512,6 +2519,7 @@ function closeScreen() {
   const s = scrStack.pop();
   if (s) { s.classList.remove("open"); if (s.onClose) s.onClose(); }
   if (scrStack.length) scrStack[scrStack.length - 1].shows.forEach(f => f());   // la schermata sotto mostra i valori nuovi
+  else $("screens").classList.remove("on");
 }
 const onShow = (body, f) => { body.parentNode.shows.push(f); f(); };
 function scrItem(body, label, cls) {
