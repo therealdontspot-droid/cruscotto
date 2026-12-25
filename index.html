@@ -390,6 +390,20 @@
   #preview button:active { transform: scale(.97); }
   .pvPin { width: 22px; height: 22px; border-radius: 50%; background: var(--acc); border: 3px solid #fff;
     box-shadow: 0 0 0 6px color-mix(in srgb, var(--acc) 25%, transparent), 0 4px 12px rgba(0,0,0,.35); }
+  /* ---------- Backup delle impostazioni ---------- */
+  .bkRow { display: flex; gap: 8px; }
+  .bkRow .menuBtn { flex: 1; }
+  .bkField { display: block; width: 100%; margin-top: 8px; border: 0; border-radius: 18px; padding: 12px 16px; resize: none;
+    background: rgba(var(--fg),.06); box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink);
+    font: 500 13px/1.35 ui-monospace, Menlo, monospace; word-break: break-all; user-select: text; -webkit-user-select: text; }
+  .bkField:focus { outline: none; box-shadow: inset 0 0 0 2px var(--acc); }
+  .bkField[hidden], #bkIn[hidden], .bkAsk[hidden] { display: none; }
+  .bkMain { background: var(--acc); color: var(--onacc); }
+  .bkAsk { margin-top: 10px; padding: 14px 14px 6px; border-radius: 22px; background: color-mix(in srgb, var(--acc) 10%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--acc) 45%, transparent); }
+  .bkAsk p { margin: 0 4px 4px; font: 600 15px/1.35 var(--ui); color: var(--ink); }
+  #bkMsg.bad { color: #ff453a; }
+  #bkMsg.ok { color: var(--ink); }
 </style>
 </head>
 <body>
@@ -537,6 +551,20 @@
     <h2>Riquadro in basso</h2>
     <div class="seg slot" data-slot="1"></div>
     <p class="menuNote">Se scegli lo stesso contenuto dell'altro riquadro, i due si scambiano. Il meteo segue la tua posizione (dati Open-Meteo).</p>
+    <h2>Backup</h2>
+    <div class="bkRow">
+      <button class="menuBtn" id="bkCopy">Copia codice di backup</button><button class="menuBtn" id="bkPasteBtn">Incolla codice</button>
+    </div>
+    <textarea id="bkOut" class="bkField" readonly hidden rows="3" aria-label="Codice di backup"></textarea>
+    <div id="bkIn" hidden>
+      <textarea id="bkText" class="bkField" rows="3" placeholder="Incolla qui il codice CRU1…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <button class="menuBtn bkMain" id="bkRestore">Ripristina</button>
+    </div>
+    <div id="bkAsk" class="bkAsk" hidden>
+      <p id="bkAskText"></p>
+      <div class="bkRow"><button class="menuBtn" id="bkNo">Annulla</button><button class="menuBtn bkMain" id="bkYes">Sostituisci e ricarica</button></div>
+    </div>
+    <p class="menuNote" id="bkMsg">Il codice contiene impostazioni, luoghi salvati, parcheggio e Client ID di Spotify (non l'accesso a Spotify). Incollalo nella web app sulla Home, in Safari o su un altro telefono.</p>
   </section>
 
   <section data-tab="music">
@@ -1627,6 +1655,7 @@ function drawLanes(lanes) {
 // Quando l'app va in background o si chiude da fermi, l'ultima posizione diventa il parcheggio.
 let park = JSON.parse(localStorage.getItem("park") || "null"), parkMk = null, parkOn = false;
 function savePark() {
+  if (bkLock) return;   // backup appena ripristinato
   if (!last || Date.now() - last.t > 120000 || last.kmh > 8) return;   // GPS vecchio o in movimento: niente
   park = { lat: last.lat, lon: last.lon, t: Date.now() };
   localStorage.setItem("park", JSON.stringify(park));
@@ -1654,6 +1683,77 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 addEventListener("pagehide", savePark);
 $("parkGo").onclick = () => previewNav({ lat: park.lat, lon: park.lon, name: "Parcheggio", costing: "pedestrian" });   // ci si va a piedi
 $("parkForget").onclick = () => { park = null; localStorage.removeItem("park"); showPark(); };
+
+// ---------- Backup delle impostazioni ----------
+// Sull'iPhone la web app sulla Home e Safari hanno memorie separate: un codice da copiare e incollare le unisce.
+// Contiene cfg, luoghi, parcheggio e Client ID di Spotify (non segreto). Mai i token Spotify.
+let bkLock = false, bkData = null;   // bkLock: dopo il ripristino niente più scritture prima di ricaricare
+const b64u = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192));
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64u = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+const pipe = (u8, Stream) => new Response(new Blob([u8]).stream().pipeThrough(new Stream("deflate-raw"))).arrayBuffer().then(b => new Uint8Array(b));
+async function bkMake() {
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const d = { v: 1, cfg: get("cfg") || cfg, places: get("places") || [], park: get("park") };
+  const id = localStorage.getItem("sp_client_id"); if (id) d.sp = id;
+  const raw = new TextEncoder().encode(JSON.stringify(d));
+  if (window.CompressionStream) try { return "CRU1." + b64u(await pipe(raw, CompressionStream)); } catch (e) {}
+  return "CRU0." + b64u(raw);   // telefoni vecchi senza compressione: stesso contenuto, solo più lungo
+}
+async function bkRead(code) {
+  code = code.replace(/\s+/g, "");
+  const m = /^CRU([01])\.([A-Za-z0-9_-]+)$/.exec(code);
+  if (!m) throw "Questo non è un codice di backup del Cruscotto: deve iniziare con CRU1.";
+  let u8; try { u8 = unb64u(m[2]); } catch (e) { throw "Il codice è incompleto o modificato: copialo di nuovo per intero."; }
+  if (m[1] === "1") {
+    if (!window.DecompressionStream) throw "Questo browser non sa leggere il codice: aggiorna iOS o il browser.";
+    try { u8 = await pipe(u8, DecompressionStream); } catch (e) { throw "Il codice è incompleto o modificato: copialo di nuovo per intero."; }
+  }
+  let d; try { d = JSON.parse(new TextDecoder().decode(u8)); } catch (e) { throw "Il codice è incompleto o modificato: copialo di nuovo per intero."; }
+  const obj = x => x && typeof x === "object" && !Array.isArray(x);
+  const okPlace = p => obj(p) && typeof p.name === "string" && (p.lat == null || (isFinite(p.lat) && isFinite(p.lon)));
+  if (!obj(d) || d.v !== 1) throw "Codice di una versione diversa del Cruscotto: non posso usarlo.";
+  if (!obj(d.cfg) || !Array.isArray(d.places) || !d.places.every(okPlace) ||
+      !(d.park == null || (obj(d.park) && isFinite(d.park.lat) && isFinite(d.park.lon))) ||
+      !(d.sp == null || (typeof d.sp === "string" && d.sp.length < 200))) throw "Il codice contiene dati non validi: non lo uso.";
+  return d;
+}
+const bkSay = (t, cls) => { $("bkMsg").textContent = t; $("bkMsg").className = "menuNote " + (cls || ""); };
+$("bkCopy").onclick = () => {
+  $("bkIn").hidden = true; $("bkAsk").hidden = true;
+  const made = bkMake();
+  const show = code => { $("bkOut").value = code; $("bkOut").hidden = false; $("bkOut").focus(); $("bkOut").select(); };
+  // la copia parte subito dentro il tocco (Safari altrimenti la rifiuta); il testo arriva quando è pronto
+  const copy = window.ClipboardItem && navigator.clipboard && navigator.clipboard.write
+    ? navigator.clipboard.write([new ClipboardItem({ "text/plain": made.then(c => new Blob([c], { type: "text/plain" })) })])
+    : made.then(c => navigator.clipboard.writeText(c));
+  copy.then(() => made.then(c => { $("bkOut").hidden = true;
+    bkSay("Codice copiato (" + c.length + " caratteri). Incollalo dove vuoi ripristinare: nella web app, in Safari o in un messaggio.", "ok"); }))
+    .catch(() => made.then(c => { show(c); bkSay("Non sono riuscito a copiarlo da solo: tieni premuto il codice qui sopra e copialo."); }));
+};
+$("bkPasteBtn").onclick = () => {
+  $("bkOut").hidden = true; $("bkAsk").hidden = true; $("bkIn").hidden = false; $("bkText").focus();
+  bkSay("Incolla il codice e tocca Ripristina.");
+};
+$("bkRestore").onclick = async () => {
+  $("bkAsk").hidden = true;
+  try { bkData = await bkRead($("bkText").value); } catch (e) { bkData = null; bkSay(typeof e === "string" ? e : "Codice non valido.", "bad"); return; }
+  const n = bkData.places.length;
+  $("bkAskText").textContent = "Sostituire le impostazioni di questo telefono? Il codice ha " + (n === 1 ? "1 luogo" : n + " luoghi") +
+    (bkData.park ? ", il parcheggio" : "") + (bkData.sp ? " e il Client ID di Spotify" : "") + ". La pagina si ricaricherà.";
+  $("bkAsk").hidden = false; bkSay(""); $("bkAsk").scrollIntoView({ block: "nearest", behavior: "smooth" });
+};
+$("bkNo").onclick = () => { $("bkAsk").hidden = true; bkData = null; };
+$("bkYes").onclick = () => {
+  if (!bkData) return;
+  bkLock = true;   // da qui niente salvataggi automatici (parcheggio alla chiusura) che coprano il backup
+  for (const k in cfg) delete cfg[k]; Object.assign(cfg, bkData.cfg); places = bkData.places; park = bkData.park || null;
+  localStorage.setItem("cfg", JSON.stringify(bkData.cfg));
+  localStorage.setItem("places", JSON.stringify(bkData.places));
+  if (bkData.park) localStorage.setItem("park", JSON.stringify(bkData.park)); else localStorage.removeItem("park");
+  if (bkData.sp) localStorage.setItem("sp_client_id", bkData.sp);
+  location.reload();
+};
 
 // Rotatoria (senso antiorario): si entra dal basso, arco percorso fino all'uscita, freccia d'uscita e numero dell'uscita al centro.
 // Direzione d'uscita = bearing_after della manovra 27 (uscita) meno bearing_before della 26 (ingresso); senza dati, dritto.
