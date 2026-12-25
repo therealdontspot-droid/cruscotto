@@ -58,7 +58,7 @@
   }
   const m = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r; return Math.hypot(x, y) * 6371000; };
   let rotonda = false;   // ultima ricerca con "rotonda" -> percorso con rotatoria
-  function route(from, to) {
+  function leg(from, to, last) {
     const [i0, j0] = snapNode(from.lat, from.lon), [i1, j1] = snapNode(to.lat, to.lon);
     // l'auto è su una via orizzontale (riga) o verticale (colonna): prosegue su quella, poi una sola svolta
     const onRow = Math.abs(from.lat - node(i0, 0)[0]) < Math.abs(from.lon - node(0, j0)[1]) * (DLAT / DLON);
@@ -79,9 +79,15 @@
       } else
       man.push({ type: right ? 10 : 15, instruction: ins, verbal_pre_transition_instruction: ins, verbal_transition_alert_instruction: ins, begin_shape_index: k });
     }
-    man.push({ type: 4, instruction: "Sei arrivato a destinazione.", verbal_pre_transition_instruction: "Sei arrivato a destinazione.", begin_shape_index: pts.length - 1 });
+    const end = last ? "Sei arrivato a destinazione." : "Sei arrivato alla tappa.";
+    man.push({ type: 4, instruction: end, verbal_pre_transition_instruction: end, begin_shape_index: pts.length - 1 });
     let len = 0; for (let k = 1; k < pts.length; k++) len += m(pts[k - 1], pts[k]);
-    return { trip: { summary: { time: len / 13.9 }, legs: [{ shape: enc6(pts), maneuvers: man }] } };
+    return { shape: enc6(pts), maneuvers: man, summary: { time: len / 13.9, length: len / 1000 } };
+  }
+  // come Valhalla: una gamba tra ogni coppia di punti "break" consecutivi
+  function route(locs) {
+    const legs = locs.slice(1).map((to, k) => leg(locs[k], to, k === locs.length - 2));
+    return { trip: { summary: { time: legs.reduce((t, l) => t + l.summary.time, 0) }, legs } };
   }
 
   // ---- Spotify finto ----
@@ -115,7 +121,7 @@
     }
     if (url.includes("valhalla")) {
       const q = JSON.parse(decodeURIComponent(url.split("json=")[1]));
-      return json(route(q.locations[0], q.locations[1]));
+      window.DEMO_VALHALLA = q; return json(route(q.locations));
     }
     if (url.includes("accounts.spotify.com")) return json({ access_token: "demo", expires_in: 3600, refresh_token: "demo" });
     if (url.includes("api.spotify.com")) {
