@@ -561,6 +561,8 @@
   .pvAlt small { font: 600 11px var(--ui); color: var(--dim); text-transform: uppercase; letter-spacing: .6px; white-space: nowrap; }
   #preview .pvAlt.on { background: var(--acc); color: var(--onacc); box-shadow: 0 4px 14px color-mix(in srgb, var(--acc) 35%, transparent); }
   .pvAlt.on small { color: inherit; opacity: .8; }
+  /* ---- Risparmio energetico: niente transizioni né animazioni CSS ---- */
+  body.eco *, body.eco *::before, body.eco *::after { transition: none !important; animation: none !important; }
 </style>
 </head>
 <body>
@@ -733,6 +735,11 @@
     <h2>Guida</h2>
     <div class="toggles" id="gloveToggle"><button id="gloveBtn"><i style="background:var(--acc)"></i>🧤 Modalità guanti</button></div>
     <p class="menuNote">Tasti grandi e meno scritte, per usarlo sul manubrio con i guanti.</p>
+    <h2>Batteria</h2>
+    <div class="seg" id="segEco">
+      <button data-v="off">Normale</button><button data-v="on">🔋 Risparmio energetico</button>
+    </div>
+    <p class="menuNote">Risparmio: la mappa si muove con metà dei fotogrammi e senza animazioni di contorno. Un po' meno fluida, consuma meno.</p>
   </section>
 
   <section data-tab="music">
@@ -1038,10 +1045,16 @@ function viewFor(p) {
   const h = map.getContainer().clientHeight;
   return { zoom: zoomFor(p.kmh) + (nav ? +cfg.zoom : 0), pitch: nav ? 58 : 0, pad: nav ? h * .5 : 0 };
 }
+let lastTgt = null, lastV = null;   // risparmio energetico: ultima meta della telecamera
 function animateTo(tgt, p, dur) {
   const from = shown || tgt, fromV = shownV || viewFor(p), v = viewFor(p), t0 = performance.now(), id = ++animId;
+  lastTgt = tgt; lastV = v;
+  let drawn = 0;
   const step = now => {
     if (id !== animId) return;
+    // risparmio energetico: un fotogramma sì e uno no (~30 al secondo), l'ultimo sempre
+    if (cfg.eco === "on" && now - drawn < 30 && now - t0 < dur) return requestAnimationFrame(step);
+    drawn = now;
     const t = Math.max(0, Math.min(1, (now - t0) / dur)),   // il primo fotogramma può avere un orario di poco precedente
       L = (a, b) => a + (b - a) * t, A = (a, b) => a + (((b - a + 540) % 360) - 180) * t;
     const cur = { lat: L(from.lat, tgt.lat), lon: L(from.lon, tgt.lon), rot: A(from.rot, tgt.rot), camB: A(from.camB, tgt.camB) };
@@ -1073,7 +1086,16 @@ function placeArrow(p) {
 function centerOn(p, force) {
   if (!p) return;
   lastP = p;
-  animateTo(placeArrow(p), p, force ? 600 : 1000);
+  const tgt = placeArrow(p);
+  if (!force && still(tgt, p)) return;   // auto ferma: la mappa è già lì, niente fotogrammi inutili
+  animateTo(tgt, p, force ? 600 : 1000);
+}
+// Vero se la nuova meta è uguale (o quasi) all'ultima: da fermi il GPS balla di qualche metro, quindi la soglia è più larga
+function still(tgt, p) {
+  if (!lastTgt || !lastV) return false;
+  const v = viewFor(p), dA = (a, b) => Math.abs(((b - a + 540) % 360) - 180);
+  return distKm(lastTgt, tgt) * 1000 < (p.kmh < 3 ? 4 : .3) && dA(lastTgt.rot, tgt.rot) < 1 && dA(lastTgt.camB, tgt.camB) < .5 &&
+    Math.abs(lastV.zoom - v.zoom) < .01 && lastV.pitch === v.pitch && Math.abs(lastV.pad - v.pad) < 1;
 }
 
 // ---------- GPS ----------
@@ -1113,12 +1135,16 @@ function onPos(pos) {
   maybeWeather(p);
   if (nav) navUpdate(p);
   if (pv && pv.wait) previewRoute();   // anteprima aperta prima che arrivasse il GPS
+  if (document.hidden) return;   // schermo spento o app in secondo piano: la mappa si aggiorna al ritorno
   centerOn(p);   // dopo navUpdate: la freccia usa il tratto di percorso appena calcolato
   wazeUpdate(p);
-  roadAt(p);
+  // la strada sotto di te si rilegge dalla mappa solo dopo 25 m, quando parti o ti fermi, o ogni 30 s
+  if (!roadP || distKm(roadP, p) > .025 || (roadP.kmh > 0) !== (p.kmh > 0) || p.t - roadP.t > 30000) {
+    roadAt(p);
+    if (styleOk) roadP = p;
+  }
   limitUpdate(p);
 }
-
 // ---------- Limite di velocità ----------
 // Fonte: OpenStreetMap "maxspeed", letto dal server pubblico Valhalla col map matching (trace_attributes):
 // mando le ultime posizioni GPS e leggo edge.speed_limit dell'ultimo tratto. 0, "unlimited" o niente = non noto: cartello nascosto.
@@ -1148,6 +1174,8 @@ function limitShow(kmh) {
   // rosso oltre il limite più una piccola tolleranza (3 km/h, o il 5% sopra i 60)
   $("drive").classList.toggle("over", limit != null && kmh > limit + Math.max(3, limit * .05));
 }
+let roadP = null;
+document.addEventListener("visibilitychange", () => { if (!document.hidden && last) { roadP = null; centerOn(last, true); } });
 
 function showHeading() {
   if (heading == null) return;
@@ -1248,7 +1276,8 @@ function onOrient(e) {
   else if (e.absolute && e.alpha != null) raw = 360 - e.alpha;               // Android
   if (raw == null) return;
   compass = (raw + screenAngle() + 360) % 360;
-  if (!last || last.kmh < 5) { heading = compass; showHeading(); }
+  // la bussola manda decine di letture al secondo: ridisegno solo se la direzione cambia di almeno 1°
+  if ((!last || last.kmh < 5) && (heading == null || Math.abs(((compass - heading + 540) % 360) - 180) >= 1)) { heading = compass; showHeading(); }
 }
 
 // ---------- Schermo sempre acceso ----------
@@ -1263,7 +1292,9 @@ function tick() {
   $("clock").textContent = d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
   $("date").textContent = d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
 }
-setInterval(tick, 10000); tick();
+// l'ora ha solo i minuti: basta aggiornarla allo scoccare di ogni minuto (e al ritorno sull'app)
+(function minute() { tick(); setTimeout(minute, 60000 - Date.now() % 60000 + 50); })();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 
 // ---------- Spotify (serve Premium) ----------
 // Ognuno usa il proprio Client ID, creato su developer.spotify.com: resta salvato solo su questo telefono.
@@ -1355,21 +1386,31 @@ function spShow(title, artist, cover) {
   $("spPlayIcon").setAttribute("d", spPlaying ? PAUSE_D : PLAY_D);
 }
 
+let spNext = 0, spLast = "";   // prossima lettura automatica e ultimo stato letto
 async function spRefresh() {
-  if (!spStore.get() || cfg.music !== "spotify" || document.visibilityState !== "visible") return;
+  if (!spStore.get() || cfg.music !== "spotify" || document.visibilityState !== "visible" || !cfg.slots.includes("music")) return;
+  spNext = Date.now() + 5000;
   try {
     const r = await spApi("GET", "?additional_types=episode");
     if (!r) return;
-    if (r.status === 204) { spPlaying = false; return spShow("Spotify", "Niente in riproduzione", null); }
+    if (r.status === 204) { spPlaying = false; spCalm("204"); return spShow("Spotify", "Niente in riproduzione", null); }
     if (!r.ok) return;
     const p = await r.json(), it = p.item || {};
     spPlaying = !!p.is_playing;
+    // se il brano continua, la prossima lettura alla sua fine (al massimo 15 s): nessuno spreco
+    spCalm(it.name + "|" + p.is_playing, p.is_playing && it.duration_ms ? it.duration_ms - (p.progress_ms || 0) + 800 : 15000);
     const imgs = (it.album || it.show || {}).images || [];
     spShow(it.name || "Spotify", (it.artists || []).map(a => a.name).join(", ") || (it.show || {}).name || "",
       (imgs[imgs.length - 2] || imgs[0] || {}).url);
   } catch (e) {}
 }
 
+// stato uguale all'ultima lettura: la prossima tra 15 s (o a fine brano); se è cambiato, di nuovo tra 5 s
+function spCalm(key, wait = 15000) {
+  if (key === spLast) spNext = Date.now() + Math.max(5000, Math.min(15000, wait));
+  spLast = key;
+}
+function spPoll() { if (Date.now() >= spNext) spRefresh(); }
 async function spCommand(cmd) {
   const routes = { next: ["POST", "/next"], previous: ["POST", "/previous"], play: ["PUT", "/play"], pause: ["PUT", "/pause"] };
   const r = await spApi(...routes[cmd]).catch(() => null);
@@ -1405,6 +1446,9 @@ if (cfg.poi.refs === undefined) cfg.poi.refs = true;
 seg("segDetail", "detail", applyDetail);
 if (cfg.poi.b3d === undefined) cfg.poi.b3d = true;
 seg("segTheme", "theme", applyTheme);
+if (!cfg.eco) cfg.eco = "off";
+const applyEco = () => document.body.classList.toggle("eco", cfg.eco === "on");
+seg("segEco", "eco", applyEco); applyEco();
 const ACCENTS = ["#0a84ff", "#5ac8fa", "#30d158", "#ffd60a", "#ff9f0a", "#ff3b30", "#ff375f", "#bf5af2"];
 $("swatches").innerHTML = ACCENTS.map(c => `<button data-c="${c}" style="--c:${c}" aria-label="Colore ${c}"></button>`).join("");
 const paintSw = () => $("swatches").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.c === cfg.accent));
@@ -1431,6 +1475,7 @@ function applyPanels() {
   document.querySelectorAll(".slot").forEach(box => box.querySelectorAll("button").forEach(b =>
     b.classList.toggle("on", b.dataset.v === cfg.slots[+box.dataset.slot])));
   try { map.resize(); } catch (e) {}
+  if (cfg.slots.includes("music")) spPoll();   // riquadro Musica ricomparso: rilegge subito se è passato il turno
 }
 document.querySelectorAll(".slot").forEach(box => {
   const i = +box.dataset.slot;
@@ -2309,8 +2354,8 @@ if (typeof DeviceOrientationEvent === "undefined" || !DeviceOrientationEvent.req
   addEventListener("ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation", onOrient);
 navigator.geolocation.watchPosition(onPos, onPosErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
 if (nav) navRoute(true);
-spRefresh();
-if (!spTimer) spTimer = setInterval(spRefresh, 5000);
+spPoll();
+if (!spTimer) spTimer = setInterval(spPoll, 5000);
 
 // Al primo tocco: ciò che il browser concede solo dopo un gesto (bussola iPhone, schermo intero Android, voce)
 function firstTouch() {

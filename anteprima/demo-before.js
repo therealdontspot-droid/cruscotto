@@ -256,5 +256,5 @@
   // parcheggio di prova (2 ore fa) per far vedere il segnaposto P, se non ce n'è già uno
   if (localStorage.getItem("park") == null) localStorage.setItem("park", JSON.stringify({ lat: node(1, -1)[0], lon: node(1, -1)[1], t: Date.now() - 7200000 }));
 
-  window.DEMO = { roads, m, car, node };
+  window.DEMO = { roads, m, car, node };   // car: le prove possono fermare l'auto (DEMO.car.stopped = true)
 })();
