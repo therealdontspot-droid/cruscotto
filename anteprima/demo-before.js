@@ -77,7 +77,10 @@
         man.push({ type: 26, instruction: r, verbal_pre_transition_instruction: r, verbal_transition_alert_instruction: r, roundabout_exit_count: n, bearing_before: b0, bearing_after: (b0 + 90) % 360, begin_shape_index: k },
           { type: 27, instruction: `Esci dalla rotatoria in ${second}.`, bearing_before: (b1 + 270) % 360, bearing_after: b1, begin_shape_index: k });
       } else
-      man.push({ type: right ? 10 : 15, instruction: ins, verbal_pre_transition_instruction: ins, verbal_transition_alert_instruction: ins, begin_shape_index: k });
+      man.push({ type: right ? 10 : 15, instruction: ins, verbal_pre_transition_instruction: ins, verbal_transition_alert_instruction: ins, begin_shape_index: k,
+        // corsie nel formato di Valhalla (turn_lanes): maschere di bit, 2 dritto, 8 sinistra, 64 destra
+        lanes: right ? [{ directions: 2 }, { directions: 2 | 64, valid: 64 }, { directions: 64, active: 64 }]
+                     : [{ directions: 8, active: 8 }, { directions: 8 | 2, valid: 8 }, { directions: 2 }] });
     }
     man.push({ type: 4, instruction: "Sei arrivato a destinazione.", verbal_pre_transition_instruction: "Sei arrivato a destinazione.", begin_shape_index: pts.length - 1 });
     let len = 0; for (let k = 1; k < pts.length; k++) len += m(pts[k - 1], pts[k]);
