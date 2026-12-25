@@ -1836,6 +1836,8 @@ function drawLanes(lanes) {
     }).join("");
   }
   if (html !== lanesHtml) $("lanes").innerHTML = lanesHtml = html;   // ridisegna solo se cambia
+}
+
 // Cartello dell'uscita: solo per rampe, uscite, bivi e immissioni (tipi Valhalla 17-25) con dati "sign"
 const escHtml = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function drawSign(m, prev) {
