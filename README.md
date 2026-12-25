@@ -40,6 +40,20 @@ Altre comodità:
 - **Evita autostrade, pedaggi o sterrati** dal menu Naviga.
 - **Dove ho parcheggiato**: quando chiudi l'app da fermo, il punto viene ricordato e compare una **P** sulla mappa. Dal menu Naviga puoi farti portare lì a piedi.
 
+### 🎯 Full Focus (menu → 🧭 Naviga)
+Per guidare veloci con il minimo di distrazioni. La mappa occupa tutto lo schermo in terza persona e mostra solo la prossima indicazione (freccia grande, distanza, corsie), la velocità con il limite e l'inclinazione. Quando la svolta è vicina l'indicazione si ingrandisce. La voce si fa asciutta ("Tra 300 metri, destra", "Destra ora"). Per uscire, tieni premuto **✕ Focus**.
+- **Statistiche del giro**: velocità massima, media in movimento, distanza, tempo e **inclinazione massima** a sinistra e a destra. L'inclinazione è una **stima**, calcolata da giroscopio, velocità e curva. Alla fine compare un riepilogo, e i giri salvati restano in un elenco.
+- **Personalizzabile** (tasto ⚙︎), in schermate a tutto schermo da usare da fermi: cosa mostrare, voce asciutta, entrata automatica sopra una velocità, statistiche, grandezza dei testi, mappa "solo percorso".
+
+### Navigazione
+- **Anteprima del percorso** prima di partire, con **percorsi alternativi** da toccare.
+- **Tappe intermedie** (＋ Tappa) e **cerca lungo il percorso**: benzinai, bar, ristoranti e hotel vicini alla strada che stai facendo.
+- **Corsie consigliate**, **cartelli delle uscite** (verdi per le autostrade, blu per le altre strade) e **limite di velocità**: la velocità diventa rossa quando lo superi.
+
+### Altro
+- **Prima configurazione guidata** al primo avvio. **Backup** con un codice da copiare e incollare, per passare le impostazioni da Safari all'icona o a un altro telefono.
+- **🧤 Modalità guanti** con tasti grandi e **🔋 risparmio energetico** (menu → 🧩 Riquadri).
+
 Le scelte restano salvate sul telefono.
 
 ## Come installarlo su iPhone
@@ -81,7 +95,7 @@ Il Client ID resta salvato solo sul tuo telefono.
 
 ## Privacy
 
-Non c'è nessun server e nessun tracciamento. Se colleghi Spotify, l'accesso resta salvato solo sul tuo telefono e la pagina parla direttamente con Spotify. La posizione resta sul telefono. Per meteo e comune vengono inviate solo le coordinate arrotondate a circa 1 km, a [Open-Meteo](https://open-meteo.com) e [BigDataCloud](https://www.bigdatacloud.com). Per la navigazione, la ricerca va a [Photon](https://photon.komoot.io), con una posizione arrotondata, mentre partenza e destinazione vanno al server pubblico di [Valhalla](https://valhalla1.openstreetmap.de) di FOSSGIS.
+Non c'è nessun server e nessun tracciamento. Se colleghi Spotify, l'accesso resta salvato solo sul tuo telefono e la pagina parla direttamente con Spotify. La posizione resta sul telefono. Per meteo e comune vengono inviate solo le coordinate arrotondate a circa 1 km, a [Open-Meteo](https://open-meteo.com) e [BigDataCloud](https://www.bigdatacloud.com). Per la navigazione, la ricerca va a [Photon](https://photon.komoot.io), con una posizione arrotondata, mentre partenza e destinazione vanno al server pubblico di [Valhalla](https://valhalla1.openstreetmap.de) di FOSSGIS, che serve anche per il limite di velocità. La ricerca lungo il percorso usa [Overpass](https://overpass-api.de) (dati OpenStreetMap).
 
 ## Crediti
 
