@@ -1025,12 +1025,14 @@ async function startNav(dest) {
   $("manDist").textContent = "--"; $("manText").textContent = last ? "Calcolo il percorso…" : "Aspetto il GPS…";
   drawManeuver(null);
   updateLinks();
+  localStorage.setItem("navDest", JSON.stringify({ ...dest, t: Date.now() }));   // per riprendere se l'app viene ricaricata
   if (last) navRoute();
 }
 
 function stopNav() {
   setRoute(null);
   nav = null;
+  localStorage.removeItem("navDest");
   $("stopNav").hidden = true; applyPanels();
   updateLinks();
   if (last) centerOn(last, true);
@@ -1095,7 +1097,7 @@ function navUpdate(p) {
   if (left < 30) {
     $("manDist").textContent = "Arrivato"; $("manText").textContent = nav.dest.name; drawManeuver({ type: 4 });
     $("etaTime").textContent = "Arrivo " + new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }); $("etaLeft").textContent = "0 m";
-    if (!nav.said.end) { nav.said.end = 1; speak("Sei arrivato a destinazione"); setTimeout(() => nav && nav.said.end && stopNav(), 15000); }
+    if (!nav.said.end) { nav.said.end = 1; localStorage.removeItem("navDest"); speak("Sei arrivato a destinazione"); setTimeout(() => nav && nav.said.end && stopNav(), 15000); }
     return;
   }
   // prossima manovra: la prima che inizia più avanti della posizione attuale
@@ -1134,6 +1136,13 @@ spUi(); updateLinks();
 initMap();
 applyPanels();
 applyMapType();
+// Riprendi la navigazione interrotta da un ricaricamento (iOS ricarica spesso la web app al ritorno).
+// Il percorso parte alla prima posizione GPS, quando arriva.
+try {
+  const d = JSON.parse(localStorage.getItem("navDest"));
+  if (d && Date.now() - d.t < 6 * 3600e3) startNav({ lat: d.lat, lon: d.lon, name: d.name });
+  else localStorage.removeItem("navDest");
+} catch (e) {}
 $("startBtn").onclick = async () => {
   $("start").style.display = "none";
   keepAwake();
