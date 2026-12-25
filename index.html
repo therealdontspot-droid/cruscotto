@@ -528,6 +528,21 @@
   html.gloves .swatches button { width: 52px; height: 52px; }
   html.gloves #results button { padding: 16px 6px; font-size: 18px; }
   #gloveToggle { grid-template-columns: 1fr; }
+
+  /* ---------- Tappe intermedie ---------- */
+  #stops { margin: 0 0 10px; display: flex; flex-direction: column; gap: 6px; }
+  #stops[hidden] { display: none; }
+  #stops .stop { display: flex; align-items: center; gap: 10px; background: rgba(var(--fg),.06); border-radius: 999px;
+    padding: 4px 4px 4px 6px; box-shadow: inset 0 0 0 1px var(--edge); font: 600 15px var(--ui); color: var(--ink); }
+  #stops .stop b, .stopPin { width: 26px; height: 26px; border-radius: 50%; background: var(--acc); color: var(--onacc);
+    font: 700 15px/26px var(--num); text-align: center; flex: none; }
+  #stops .stop span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stops .stop button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: none; color: var(--dim); font-size: 16px; }
+  .stopPin { border: 2px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+  .places .plStop { display: inline-flex; align-items: center; white-space: nowrap; }
+  .places button.addStop, #results .addStop { width: auto !important; flex: none; height: 32px; padding: 0 12px !important;
+    margin: 0 4px; border-radius: 999px !important; border: 0 !important; font: 600 13px var(--ui) !important;
+    background: color-mix(in srgb, var(--acc) 16%, transparent) !important; color: var(--acc) !important; align-self: center; }
 </style>
 </head>
 <body>
@@ -649,6 +664,7 @@
     </div>
     <div class="places" id="parkRow" style="display:none;flex-wrap:nowrap;align-items:center"><span id="parkText" style="flex:1"></span><button id="parkGo">Portami lì</button><button class="edit" id="parkForget" aria-label="Dimentica il parcheggio">✕</button></div>
     <div class="places" id="places"></div>
+    <div id="stops" hidden></div>
     <input id="dest" type="search" placeholder="Dove vai?" autocomplete="off" enterkeyhint="search">
     <p class="menuNote" id="saveHint" hidden></p>
     <div id="results"></div>
@@ -1420,6 +1436,7 @@ let places = JSON.parse(localStorage.getItem("places") || "[]"), pendingSave = n
 const savePlaces = () => localStorage.setItem("places", JSON.stringify(places));
 function renderPlaces() {
   const box = $("places"); box.innerHTML = ""; box.classList.toggle("editing", editing);
+  let navOn = false; try { navOn = !!nav; } catch (e) {}   // al primo disegno "nav" non esiste ancora
   const list = [...PRESETS.map(pr => Object.assign({}, pr, places.find(p => p.key === pr.key) || {})),
                 ...places.filter(p => !PRESETS.some(pr => pr.key === p.key))];
   for (const pl of list) {
@@ -1432,7 +1449,13 @@ function renderPlaces() {
       } else if (set) previewNav({ lat: pl.lat, lon: pl.lon, name: pl.name });
       else { pendingSave = pl; $("saveHint").hidden = false; $("saveHint").textContent = "Cerca l'indirizzo di " + pl.name + " e toccalo per salvarlo."; $("dest").focus(); }
     };
-    box.appendChild(b);
+    if (navOn && set && !editing) {   // in navigazione: tasto "＋ Tappa" attaccato al luogo
+      const ad = document.createElement("button"), w = document.createElement("span");
+      ad.className = "addStop"; ad.textContent = "＋ Tappa"; w.className = "plStop";
+      ad.setAttribute("aria-label", "Aggiungi " + pl.name + " come tappa");
+      ad.onclick = () => addStop({ lat: pl.lat, lon: pl.lon, name: pl.name });
+      w.append(b, ad); box.appendChild(w);
+    } else box.appendChild(b);
   }
   const e = document.createElement("button");
   e.className = "edit"; e.textContent = editing ? "Fatto" : "Modifica";
@@ -1517,7 +1540,10 @@ async function search(q) {
         const pr = PRESETS.find(x => x.name.toLowerCase() === n.toLowerCase());
         savePlace(pr || n, r);
       };
-      row.append(b, sv);
+      if (nav && !pendingSave) {   // in navigazione: si può aggiungere come sosta
+        const ad = document.createElement("button"); ad.className = "addStop"; ad.textContent = "＋ Tappa";
+        ad.onclick = () => addStop(r); row.append(b, ad, sv);
+      } else row.append(b, sv);
       $("results").appendChild(row);
     }
     if (!$("results").children.length) $("results").innerHTML = '<p class="menuNote">Nessun risultato.</p>';
@@ -1643,22 +1669,23 @@ function speak(text) {
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 
-// route: percorso già calcolato dall'anteprima (facoltativo). Senza, lo chiede a Valhalla.
-async function startNav(dest, route) {
+// route: percorso già calcolato dall'anteprima (facoltativo). Senza, lo chiede a Valhalla. stops: tappe intermedie.
+async function startNav(dest, route, stops) {
   const fromPreview = !!pv;
   closePreview();
   toggleMenu(false);
   $("results").innerHTML = ""; $("dest").value = "";
   if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(""));   // sblocca la voce su iPhone (serve un tocco)
   setRoute(null);
-  nav = { dest, shape: [], cum: [], man: [], seg: 0, off: 0, routedAt: 0, said: {}, total: 0, time: 0 };
+  nav = { dest, stops: stops || [], stopAt: [], shape: [], cum: [], man: [], seg: 0, off: 0, routedAt: 0, said: {}, total: 0, time: 0 };
   $("stopNav").hidden = false; applyPanels();
   $("manDist").textContent = "--"; $("manText").textContent = last ? "Calcolo il percorso…" : "Aspetto il GPS…";
   drawManeuver(null); drawSign(null);
   updateLinks();
-  localStorage.setItem("navDest", JSON.stringify({ ...dest, t: Date.now() }));   // per riprendere se l'app viene ricaricata
-  // il percorso dell'anteprima vale se da allora non ti sei spostato molto
-  if (route && last && distKm(route.from, last) < .3) { nav.routedAt = Date.now(); applyRoute(route); }
+  saveNavDest();   // per riprendere se l'app viene ricaricata
+  renderStops(); renderPlaces();
+  // il percorso dell'anteprima vale se da allora non ti sei spostato molto (e non ci sono tappe da aggiungere)
+  if (route && last && !nav.stops.length && distKm(route.from, last) < .3) { nav.routedAt = Date.now(); applyRoute(route); }
   else if (last) navRoute();
   if (fromPreview) {   // dalla vista d'insieme si torna dietro la freccia: zoom e inclinazione scorrono dal punto attuale
     shownV = { zoom: map.getZoom(), pitch: map.getPitch(), pad: 0 };
@@ -1666,12 +1693,39 @@ async function startNav(dest, route) {
     recenter();
   }
 }
+const saveNavDest = () => localStorage.setItem("navDest", JSON.stringify({ ...nav.dest, stops: nav.stops, t: Date.now() }));
+
+// ---------- Tappe intermedie: soste lungo il percorso, nell'ordine in cui si aggiungono ----------
+let stopMks = [];
+function renderStops() {
+  const list = nav ? nav.stops : [], box = $("stops");
+  box.hidden = !list.length; box.innerHTML = "";
+  list.forEach((s, i) => {
+    const row = document.createElement("div"); row.className = "stop";
+    row.innerHTML = "<b></b><span></span><button aria-label=\"Togli la tappa\">✕</button>";
+    row.children[0].textContent = i + 1; row.children[1].textContent = s.name;
+    row.children[2].onclick = () => { nav.stops.splice(i, 1); stopsChanged(); };
+    box.appendChild(row);
+  });
+  stopMks.forEach(mk => mk.remove());   // segnaposto numerati sulla mappa
+  stopMks = list.map((s, i) => {
+    const el = document.createElement("div"); el.className = "stopPin"; el.textContent = i + 1;
+    return new maplibregl.Marker({ element: el }).setLngLat([s.lon, s.lat]).addTo(map);
+  });
+}
+function stopsChanged() { saveNavDest(); renderStops(); navRoute(true); }
+function addStop(r) {
+  if (!nav) return;
+  nav.stops.push({ lat: r.lat, lon: r.lon, name: r.name });
+  $("results").innerHTML = ""; $("dest").value = ""; toggleMenu(false);
+  stopsChanged();
+}
 
 function stopNav() {
   if (pv) cancelPreview();
   setRoute(null);
   nav = null; drawLanes(null);
-  localStorage.removeItem("navDest");
+  localStorage.removeItem("navDest"); renderStops(); renderPlaces();
   $("stopNav").hidden = true; applyPanels();
   updateLinks();
   if (last) centerOn(last, true);
@@ -1698,36 +1752,47 @@ function routeFrom() {
 }
 // Chiede il percorso e lo prepara per la guida. Restituisce un array di percorsi: oggi uno solo;
 // per le alternative basta aggiungere "alternates" alla richiesta: Valhalla le mette in j.alternates.
-async function fetchRoutes(from, dest) {
-  const req = { locations: [from, { lat: dest.lat, lon: dest.lon }], costing: dest.costing || cfg.mode,
+async function fetchRoutes(from, dest, stops = []) {
+  // "break": Valhalla divide il percorso in gambe e dà la manovra d'arrivo a ogni tappa
+  const req = { locations: [from, ...stops.map(t => ({ lat: t.lat, lon: t.lon, type: "break" })), { lat: dest.lat, lon: dest.lon }], costing: dest.costing || cfg.mode,
     language: "it-IT", units: "kilometers", turn_lanes: true, costing_options: dest.costing ? {} : avoidOpts(true) };   // a piedi niente "evita"
   const strict = (req.costing_options[cfg.mode] || {}).exclude_unpaved;
   const j = await valhalla(req).catch(e => { if (!strict) throw e; req.costing_options = avoidOpts(false); return valhalla(req); });
   return [j, ...(j.alternates || [])].map(a => parseTrip(a.trip, from));
 }
 function parseTrip(trip, from) {
-  const leg = trip.legs[0], shape = decode6(leg.shape), cum = [0];
+  // una gamba per tappa: si uniscono in un solo percorso, spostando gli indici delle manovre di ogni gamba
+  const shape = [], man = [], ends = [];
+  for (const leg of trip.legs) {
+    const pts = decode6(leg.shape), off = shape.length ? shape.length - 1 : 0;
+    if (shape.length) pts.shift();   // il primo punto di una gamba è l'ultimo della precedente
+    shape.push(...pts);
+    for (const m of leg.maneuvers) man.push({ ...m, begin_shape_index: m.begin_shape_index + off, mid: ends.length < trip.legs.length - 1 });
+    ends.push(shape.length - 1);
+  }
+  const cum = [0];
   for (let i = 1; i < shape.length; i++) cum.push(cum[i - 1] + mDist(shape[i - 1], shape[i]));
-  return { shape, cum, man: leg.maneuvers, total: cum[cum.length - 1], time: trip.summary.time,
+  return { shape, cum, man, total: cum[cum.length - 1], time: trip.summary.time, stopAt: ends.slice(0, -1).map(i => cum[i]),
     from: { lat: from.lat, lon: from.lon }, t: Date.now() };
 }
 function applyRoute(r) {   // un percorso calcolato diventa quello della guida
-  Object.assign(nav, { shape: r.shape, cum: r.cum, man: r.man, total: r.total, time: r.time, seg: 0, off: 0, said: {} });
+  Object.assign(nav, { shape: r.shape, cum: r.cum, man: r.man, total: r.total, time: r.time, stopAt: r.stopAt || [], seg: 0, off: 0, said: {} });
   if (!pv) setRoute(nav.shape);   // con l'anteprima aperta sulla mappa resta il percorso in anteprima
   if (last) navUpdate(last);
 }
 
 async function navRoute(force) {
+  if (nav && nav.busy && force) nav.again = 1;   // le tappe sono cambiate durante il calcolo: si rifà dopo
   if (!nav || !last || nav.busy) return;
   if (!force && Date.now() - nav.routedAt < 10000) return;
   const n = nav;
   n.busy = true; n.routedAt = Date.now();
   try {
-    const [r] = await fetchRoutes(routeFrom(), n.dest);
-    if (nav === n) applyRoute(r);
+    const [r] = await fetchRoutes(routeFrom(), n.dest, n.stops);
+    if (nav === n && !n.again) applyRoute(r);   // se le tappe sono cambiate nel frattempo la risposta è superata
   } catch (e) {
     if (nav === n) { $("manDist").textContent = "--"; $("manText").textContent = "Percorso non trovato. Riprovo…"; }
-  } finally { n.busy = false; }
+  } finally { n.busy = false; if (nav === n && n.again) { n.again = 0; navRoute(true); } }
 }
 
 // ---------- Anteprima del percorso prima di partire ----------
@@ -1831,6 +1896,16 @@ function navUpdate(p) {
   if (sn.d > 50) { if (++nav.off >= 3) { $("manText").textContent = "Ricalcolo…"; navRoute(); } }
   else nav.off = 0;
 
+  // tappa raggiunta (entro 40 m): si annuncia, si toglie e si ricalcola verso la successiva
+  const st = nav.stops[0];
+  if (st && nav.stopAt.length && (nav.stopAt[0] - sn.along < 40 || mDist([p.lat, p.lon], [st.lat, st.lon]) < 40)) {
+    nav.stops.shift(); nav.stopAt = [];
+    $("manDist").textContent = "Tappa"; $("manText").textContent = st.name; drawManeuver({ type: 4 });
+    speak("Sei arrivato alla tappa" + (st.name ? ", " + st.name : ""));
+    stopsChanged();
+    return;
+  }
+
   const left = nav.total - sn.along;
   if (left < 30) {
     $("manDist").textContent = "Arrivato"; $("manText").textContent = nav.dest.name; drawManeuver({ type: 4 }); drawLanes(null); drawSign(null);
@@ -1852,7 +1927,8 @@ function navUpdate(p) {
   // voce: avviso in anticipo e poi subito prima della manovra
   const fast = p.kmh > 80, early = fast ? 1500 : 500, late = fast ? 400 : 120;
   if (d < early && d > late * 1.5 && !nav.said[k + "a"]) { nav.said[k + "a"] = 1; speak("Tra " + fmtDist(d).replace(" m", " metri").replace(" km", " chilometri") + ", " + (m.verbal_transition_alert_instruction || m.instruction)); }
-  if (d < late && !nav.said[k + "b"]) { nav.said[k + "b"] = 1; speak(m.verbal_pre_transition_instruction || m.instruction); }
+  // all'arrivo a una tappa niente annuncio di Valhalla: c'è "Sei arrivato alla tappa"
+  if (d < late && !nav.said[k + "b"] && !([4, 5, 6].includes(m.type) && m.mid)) { nav.said[k + "b"] = 1; speak(m.verbal_pre_transition_instruction || m.instruction); }
 }
 
 // Riga in basso: ora di arrivo o tempo rimanente (si alterna toccandola, la scelta resta salvata)
@@ -2154,7 +2230,7 @@ applyMapType();
 // Il percorso parte alla prima posizione GPS, quando arriva.
 try {
   const d = JSON.parse(localStorage.getItem("navDest"));
-  if (d && Date.now() - d.t < 6 * 3600e3) startNav({ lat: d.lat, lon: d.lon, name: d.name, costing: d.costing });
+  if (d && Date.now() - d.t < 6 * 3600e3) startNav({ lat: d.lat, lon: d.lon, name: d.name, costing: d.costing }, null, d.stops);
   else localStorage.removeItem("navDest");
 } catch (e) {}
 
