@@ -14,9 +14,9 @@ Un cruscotto da auto per iPhone e Android, in orizzontale, che si apre come un'a
 | Piccolo in alto | Velocità GPS in km/h, la **strada su cui sei** (A4, SS33…) e il comune. Mentre navighi: prossima svolta, distanza, ora di arrivo e km mancanti |
 | Piccolo in basso | Orologio, data e la musica che scegli: Apple Music, Spotify o YouTube Music |
 
-## Il menu (il pallino in alto a destra)
+## Le impostazioni (il pallino in alto a destra)
 
-Il menu ha quattro schede:
+Il pallino apre le **impostazioni a schermo intero**, pensate per essere usate da fermi: una schermata per ogni voce (Naviga, Full Focus, Mappa, Musica, Riquadri, Guida e sistema) e una per ogni opzione, con le scelte grandi. Le voci principali:
 
 - **🗺️ Mappa:** con **Dettaglio → Solo strade** (predefinito) vedi solo le strade, senza acqua, edifici, parchi e nomi; con **Completa** torna tutto. Scegli tra **Cruscotto**, la mappa vettoriale scura e minimalista che gira con te, e **Waze live**, la mappa ufficiale di Waze con traffico, incidenti e segnalazioni. Waze live si aggiorna a scatti e non mostra il percorso. Sotto puoi accendere o spegnere i luoghi sulla mappa: ⛽ **Benzinai**, ☕ **Bar e tabacchi**, 🍽️ **Ristoranti**, 🛏️ **Hotel** e 🛣️ **Numeri strade**.
 - **🧭 Naviga:** in alto ci sono le **destinazioni salvate**: 🏠 **Casa**, 💼 **Lavoro** e le tue. Toccane una non ancora impostata e cerca l'indirizzo per salvarlo. Per salvare qualsiasi risultato con un nome, premi ☆. Con **Modifica** puoi toglierle. Poi scrivi dove vai e parte la guida **svolta per svolta**, con la voce in italiano, in modalità **Auto** o **Moto**. Se esci dal percorso, lo ricalcola da solo. Sotto ci sono i tasti **Apple Maps**, **Google Maps** e **Waze**: se stai navigando, aprono l'app con la stessa destinazione.

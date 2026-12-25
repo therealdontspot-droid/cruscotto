@@ -50,10 +50,10 @@
     html,body{width:100%;height:100%;background:#000;overflow:hidden}
     body{position:relative}
     #stage{position:absolute;left:50%;top:50%;width:${W}px;height:${H}px;transform-origin:center;overflow:hidden;border-radius:28px;background:var(--bg)}
-    #stage #app,#stage .overlay,#stage #menu,#stage #dot,#stage #screens{position:absolute}`;
+    #stage #app,#stage .overlay,#stage #menu,#stage #dot,#stage #screens,#stage #setup{position:absolute}`;
   document.head.appendChild(st);
   const stage = document.createElement("div"); stage.id = "stage";
-  for (const id of ["app", "dot", "menu", "screens"]) if ($(id)) stage.appendChild($(id));
+  for (const id of ["app", "dot", "screens", "setup"]) if ($(id)) stage.appendChild($(id));
   document.body.appendChild(stage);
   const fit = () => {
     const s = Math.min(innerWidth / W, innerHeight / H, 1.6);

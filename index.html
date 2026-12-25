@@ -676,6 +676,20 @@
     border: solid var(--onacc); border-width: 0 3px 3px 0; transform: rotate(45deg); }
   .scrWide { grid-column: 1 / -1; }
   .screen [hidden] { display: none !important; }
+  /* comandi spostati dal vecchio menu: occupano tutta la larghezza e diventano più grandi */
+  .scrWide { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+  .scrWide:empty { display: none; }
+  .scrNote { grid-column: 1 / -1; margin: 2px 6px; color: var(--dim); font: 500 15px/1.4 var(--ui); }
+  .scrWide #dest { height: 64px; font-size: 20px; padding: 0 24px; }
+  .scrWide #results button { font-size: 19px; padding: 14px 8px; }
+  .scrWide #results small { font-size: 15px; }
+  .scrWide .places button { height: 54px; font-size: 17px; padding: 0 22px; }
+  .scrWide .toggles { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+  .scrWide .toggles button { height: 68px; font-size: 18px; padding: 0 22px; }
+  .scrWide .menuBtn { height: 64px; font-size: 18px; }
+  .scrWide .extRow .menuBtn { height: 72px; }
+  .scrSwatches .swatches { gap: 18px; padding: 8px; }
+  .scrSwatches .swatches button { width: 64px; height: 64px; }
   .scrMain { justify-content: center; background: var(--acc); color: var(--onacc); box-shadow: none; font-size: 21px; min-height: 76px; }
   .scrNote { grid-column: 1 / -1; font: 500 14px/1.4 var(--ui); color: var(--dim); padding: 2px 6px; }
   /* riepilogo del giro */
@@ -809,7 +823,6 @@
   </section>
 
   <section data-tab="nav">
-    <div class="focusRow"><button class="menuBtn" id="focusGo">🎯 Full Focus</button><button class="menuBtn" id="focusSet" aria-label="Impostazioni Full Focus">⚙︎</button></div>
     <div id="along" hidden>
       <h2 style="margin-top:4px">Lungo il percorso</h2>
       <div class="alongBtns" id="alongBtns"></div>
@@ -966,7 +979,7 @@ function armRecenter() {
   recenterTimer = setTimeout(() => {
     if (follow) return;
     // col dito ancora sulla mappa, menu aperto o mappa Waze: rimanda
-    if (pv || fingers.size || map.isMoving() || cfg.mapType === "waze" || $("menu").classList.contains("open")) return armRecenter();
+    if (pv || fingers.size || map.isMoving() || cfg.mapType === "waze" || scrStack.length) return armRecenter();
     recenter();
   }, 10000);
 }
@@ -1562,13 +1575,13 @@ document.addEventListener("visibilitychange", spRefresh);
 spCallback().then(spUi);
 
 // ---------- Menu a pallino ----------
+// toggleMenu(false) chiude le impostazioni (tutte le schermate): lo usano navigazione, anteprima, Full Focus...
 function toggleMenu(open) {
-  open = open ?? !$("menu").classList.contains("open");
-  $("menu").classList.toggle("open", open); $("dot").classList.toggle("open", open);
-  if (!open) { $("dest").blur(); pendingSave = null; $("saveHint").hidden = true; }
-  if (open) alongUi();
+  if (open) { openSettings(); return; }
+  $("dest").blur(); pendingSave = null; $("saveHint").hidden = true;
+  while (scrStack.length) closeScreen();
 }
-$("dot").onclick = () => toggleMenu();
+$("dot").onclick = e => { e.stopPropagation(); openSettings(); };
 $("app").addEventListener("click", () => toggleMenu(false));
 function seg(id, key, after) {
   const box = $(id);
@@ -1636,7 +1649,7 @@ function renderQuickPlaces() {
     b.onclick = () => previewNav({ lat: pl.lat, lon: pl.lon, name: pl.name }); box.appendChild(b);
   }
   const s = document.createElement("button"); s.textContent = "🔍 Cerca"; s.className = "unset";
-  s.onclick = e => { e.stopPropagation(); showTab("nav"); toggleMenu(true); setTimeout(() => $("dest").focus(), 300); };
+  s.onclick = e => { e.stopPropagation(); openSettings("nav"); setTimeout(() => $("dest").focus(), 400); };
   box.appendChild(s);
 }
 seg("segZoom", "zoom", () => { showZoom(); if (nav && last) centerOn(last, true); });
@@ -2491,7 +2504,6 @@ function makeScreen(id, title) {
 function openScreen(id) {
   const s = $("scr-" + id);
   if (!s) return;
-  toggleMenu(false);
   if (!scrStack.includes(s)) scrStack.push(s);
   s.shows.forEach(f => f());
   s.classList.add("open");
@@ -2645,8 +2657,7 @@ function focusLean() {
 })();
 $("fxPlay").onclick = e => { e.stopPropagation(); $("spPlay").click(); focusPaint(); };
 $("fxNext").onclick = e => { e.stopPropagation(); spCommand("next"); };
-$("focusGo").onclick = e => { e.stopPropagation(); enterFocus(); };
-$("focusSet").onclick = e => { e.stopPropagation(); openScreen("focus"); };
+// Full Focus: dalla home delle impostazioni (voce "🎯 Full Focus" → "Entra in Full Focus")
 
 // ---------- Voce asciutta: frasi corte dal tipo di manovra ----------
 const ORD = ["", "prima", "seconda", "terza", "quarta", "quinta", "sesta", "settima", "ottava", "nona"];
@@ -2873,6 +2884,102 @@ function firstTouch() {
 }
 for (const t of ["touchend", "click"]) addEventListener(t, firstTouch, true);
 addEventListener("resize", () => setTimeout(() => map.resize(), 300));
+
+// ---------- Impostazioni a schermo intero ----------
+// Il pallino apre "Impostazioni". Ogni voce apre una schermata e ogni opzione una schermata sua con le scelte grandi:
+// pensate per essere usate da fermi. Le scelte premono i comandi di sempre (segmenti, interruttori), così la logica
+// (salvataggio, tema, mappa, ricalcolo del percorso...) resta quella collaudata.
+const segLabel = seg => ((seg.querySelector("button.on") || {}).textContent || "").trim();
+function segScreen(id, title, seg, note) {
+  const choices = [...seg.querySelectorAll("button")].filter(b => !b.hidden).map(b => [b.dataset.v, b.textContent.trim()]);
+  const body = scrChoice(id, title, choices, () => (seg.querySelector("button.on") || { dataset: {} }).dataset.v,
+    v => seg.querySelector(`button[data-v="${CSS.escape(String(v))}"]`).click());
+  if (note) scrNote(body, note);
+  return () => segLabel(seg);
+}
+function scrNote(body, text) { const p = document.createElement("p"); p.className = "scrNote"; p.textContent = text; body.appendChild(p); }
+function scrMove(body, ...els) {   // sposta comandi esistenti (con i loro gestori) in un riquadro largo
+  const w = document.createElement("div"); w.className = "scrWide";
+  els.filter(Boolean).forEach(e => w.appendChild(e)); body.appendChild(w); return w;
+}
+function openSettings(sub) {
+  while (scrStack.length) closeScreen();
+  openScreen("home");
+  if (sub) openScreen(sub);
+}
+const MUSIC_NAME = { apple: "Apple Music", spotify: "Spotify", youtube: "YouTube Music" };
+const PANEL_NAME = k => (PANELS[k] || [, ""])[1];
+const plural = (n, a, b) => n + " " + (n === 1 ? a : b);
+(() => {
+  // --- Home ---
+  const home = makeScreen("home", "Impostazioni");
+  scrRow(home, "🧭 Naviga", () => { try { return nav ? "In navigazione verso " + nav.dest.name : "Cerca una destinazione"; } catch (e) { return ""; } }, "nav");
+  scrRow(home, "🎯 Full Focus", () => focusOn ? "Attiva" : "", "focus");
+  scrRow(home, "🗺️ Mappa", () => ({ auto: "Tema di sistema", light: "Chiaro", dark: "Scuro", sun: "Alba e tramonto" })[cfg.theme] || "", "map");
+  scrRow(home, "🎵 Musica", () => MUSIC_NAME[cfg.music] || "", "music");
+  scrRow(home, "🧩 Riquadri", () => PANEL_NAME(cfg.slots[0]) + " · " + PANEL_NAME(cfg.slots[1]), "panels");
+  scrRow(home, "🛠️ Guida e sistema", () => [cfg.gloves ? "Guanti" : "", cfg.eco === "on" ? "Risparmio" : ""].filter(Boolean).join(" · "), "system");
+
+  // --- Naviga: la ricerca e i luoghi restano comandi veri, le opzioni diventano schermate ---
+  const nb = makeScreen("nav", "🧭 Naviga");
+  scrMove(nb, $("stopNav"), $("dest"), $("saveHint"), $("results"), $("places"), $("parkRow"), $("stops"), $("along"));
+  const mode = segScreen("navMode", "Mezzo", $("segMode"), "Il percorso cambia in base al mezzo: in moto evita le strade vietate alle moto e preferisce quelle adatte.");
+  const voice = segScreen("navVoice", "Voce", $("segVoice"));
+  const zoom = segScreen("navZoom", "Zoom in navigazione", $("segZoom"), "Quanto vicina è la vista dietro la freccia. Lo cambi anche in guida con ＋ e － sulla mappa.");
+  scrRow(nb, "Mezzo", mode, "navMode");
+  scrRow(nb, "Voce", voice, "navVoice");
+  scrRow(nb, "Zoom in navigazione", zoom, "navZoom");
+  const av = makeScreen("navAvoid", "Evita");
+  scrMove(av, $("avoidToggles"));
+  scrNote(av, "Se non c'è un'alternativa, il percorso li usa comunque.");
+  scrRow(nb, "Evita", () => { const n = Object.values(cfg.avoid).filter(Boolean).length; return n ? plural(n, "attivo", "attivi") : "Niente"; }, "navAvoid");
+  const ext = makeScreen("navExt", "Apri in un'altra app");
+  $("extTitle").hidden = true;
+  scrMove(ext, $("extTitle"), document.querySelector(".extRow"));
+  scrNote(ext, "Se stai navigando, l'app si apre con la stessa destinazione.");
+  scrRow(nb, "Apri in un'altra app", null, "navExt");
+  onShow(nb, () => { alongUi(); $("stopNav").hidden = !nav; });
+
+  // --- Mappa ---
+  const mb = makeScreen("map", "🗺️ Mappa");
+  const theme = segScreen("mapTheme", "Tema", $("segTheme"), "Sistema segue l'iPhone. Sole: chiaro di giorno, scuro dall'imbrunire, calcolato sulla tua posizione.");
+  scrRow(mb, "Tema", theme, "mapTheme");
+  const col = makeScreen("mapColor", "Colore della direzione");
+  scrMove(col, $("swatches")).classList.add("scrSwatches");
+  scrNote(col, "Percorso, freccia, tachimetro, svolte e scelte attive prendono questo colore.");
+  const swName = { "#0a84ff": "Blu", "#5ac8fa": "Azzurro", "#30d158": "Verde", "#ffd60a": "Giallo", "#ff9f0a": "Arancio", "#ff3b30": "Rosso", "#ff375f": "Rosa", "#bf5af2": "Viola" };
+  scrRow(mb, "Colore della direzione", () => swName[cfg.accent] || "", "mapColor");
+  scrRow(mb, "Tipo di mappa", segScreen("mapType", "Tipo di mappa", $("segMapType"), "Waze live mostra traffico, incidenti e segnalazioni. Si aggiorna a scatti mentre ti muovi e non mostra il percorso del cruscotto."), "mapType");
+  scrRow(mb, "Dettaglio", segScreen("mapDetail", "Dettaglio", $("segDetail"), "Solo strade: niente acqua, edifici bassi, parchi e nomi."), "mapDetail");
+  const poi = makeScreen("mapPoi", "Luoghi sulla mappa");
+  scrMove(poi, $("poiToggles"));
+  scrNote(poi, "I numeri delle strade sono A4, SS33… I luoghi compaiono avvicinando la mappa.");
+  scrRow(mb, "Luoghi sulla mappa", () => Object.values(cfg.poi).filter(Boolean).length + " di " + Object.keys(cfg.poi).length, "mapPoi");
+
+  // --- Musica ---
+  const mu = makeScreen("music", "🎵 Musica");
+  scrRow(mu, "App musicale", segScreen("musicApp", "App musicale", $("segMusic")), "musicApp");
+  scrMove(mu, $("spBtn"), $("spNote"));
+  onShow(mu, spUi);
+
+  // --- Riquadri ---
+  const pa = makeScreen("panels", "🧩 Riquadri");
+  const slots = document.querySelectorAll(".slot");
+  scrRow(pa, "Riquadro in alto", segScreen("slotTop", "Riquadro in alto", slots[0], "Se scegli lo stesso contenuto dell'altro riquadro, i due si scambiano."), "slotTop");
+  scrRow(pa, "Riquadro in basso", segScreen("slotBottom", "Riquadro in basso", slots[1], "Se scegli lo stesso contenuto dell'altro riquadro, i due si scambiano."), "slotBottom");
+  scrNote(pa, "Il meteo segue la tua posizione (dati Open-Meteo).");
+
+  // --- Guida e sistema ---
+  const sy = makeScreen("system", "🛠️ Guida e sistema");
+  scrToggle(sy, "🧤 Modalità guanti", () => cfg.gloves, () => $("gloveBtn").click());
+  scrRow(sy, "Batteria", segScreen("sysEco", "Batteria", $("segEco"), "Risparmio: la mappa si muove con metà dei fotogrammi e senza animazioni di contorno. Un po' meno fluida, consuma meno."), "sysEco");
+  const bk = makeScreen("sysBackup", "Backup");
+  scrMove(bk, document.querySelector(".bkRow"), $("bkOut"), $("bkIn"), $("bkAsk"), $("bkMsg"));
+  scrRow(sy, "Backup delle impostazioni", null, "sysBackup");
+  scrRow(sy, "↺ Rifai la configurazione", null, () => { toggleMenu(false); suOpen(); });
+  $("suAgain").hidden = true;
+})();
+$("menu").remove();   // tutto quello che conteneva ora sta nelle schermate
 </script>
 </body>
 </html>
