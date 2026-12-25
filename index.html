@@ -349,6 +349,28 @@
   #spMsg { background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 999px;
     box-shadow: inset 0 0 0 1px var(--edge), 0 8px 24px rgba(0,0,0,.4); font: 600 15px var(--ui); }
   .parkPin { box-shadow: 0 4px 12px rgba(0,0,0,.45); font-family: var(--num) !important; }
+
+  /* ---------- Anteprima del percorso ---------- */
+  #preview { position: absolute; z-index: 550; left: 12px; right: 12px; bottom: 12px; display: none; align-items: center; gap: 10px;
+    padding: 10px 10px 10px 22px; border-radius: 26px; background: var(--glass); color: var(--ink);
+    -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+    box-shadow: inset 0 0 0 1px var(--edge), 0 10px 30px rgba(0,0,0,.3); }
+  #mapPanel.preview #preview { display: flex; animation: pvIn .28s ease-out; }
+  #mapPanel.preview #recenter, #mapPanel.preview #zoomBtns { display: none !important; }
+  @keyframes pvIn { from { transform: translateY(16px); opacity: 0; } }
+  .pvText { flex: 1; min-width: 0; }
+  #pvName { font: 700 18px var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pvMeta { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; overflow: hidden; }
+  #pvTime { font: 700 26px var(--num); color: var(--acc); letter-spacing: .2px; }
+  #pvTime:empty { display: none; }
+  #pvSub { font: 600 15px var(--ui); color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+  #preview button { border: 0; border-radius: 999px; height: 54px; font: 700 17px var(--ui); color: var(--ink); cursor: pointer; }
+  #pvCancel { padding: 0 20px; background: rgba(var(--fg),.08); }
+  #pvGo { padding: 0 34px; min-width: 120px; background: var(--acc); color: var(--onacc) !important; font-size: 19px !important;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--acc) 40%, transparent); }
+  #preview button:active { transform: scale(.97); }
+  .pvPin { width: 22px; height: 22px; border-radius: 50%; background: var(--acc); border: 3px solid #fff;
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--acc) 25%, transparent), 0 4px 12px rgba(0,0,0,.35); }
 </style>
 </head>
 <body>
@@ -359,6 +381,10 @@
     <iframe id="waze" title="Mappa live di Waze" allow="geolocation"></iframe>
     <button class="mapBtn" id="recenter">◎ Centra</button>
     <div id="zoomBtns"><button data-z="0.5" aria-label="Avvicina">＋</button><span id="zoomLbl">Auto</span><button data-z="-0.5" aria-label="Allontana">－</button></div>
+    <div id="preview" role="dialog" aria-label="Anteprima del percorso">
+      <div class="pvText"><div id="pvName"></div><div class="pvMeta"><b id="pvTime"></b><span id="pvSub"></span></div></div>
+      <button id="pvCancel">Annulla</button><button id="pvGo">Parti</button>
+    </div>
   </div>
 
   <div class="panel" id="drive">
@@ -557,7 +583,7 @@ function armRecenter() {
   recenterTimer = setTimeout(() => {
     if (follow) return;
     // col dito ancora sulla mappa, menu aperto o mappa Waze: rimanda
-    if (fingers.size || map.isMoving() || cfg.mapType === "waze" || $("menu").classList.contains("open")) return armRecenter();
+    if (pv || fingers.size || map.isMoving() || cfg.mapType === "waze" || $("menu").classList.contains("open")) return armRecenter();
     recenter();
   }, 10000);
 }
@@ -828,6 +854,7 @@ function onPos(pos) {
   showPark();
   maybeWeather(p);
   if (nav) navUpdate(p);
+  if (pv && pv.wait) previewRoute();   // anteprima aperta prima che arrivasse il GPS
   centerOn(p);   // dopo navUpdate: la freccia usa il tratto di percorso appena calcolato
   wazeUpdate(p);
   roadAt(p);
@@ -1135,7 +1162,7 @@ function renderQuickPlaces() {
   box.innerHTML = "";
   for (const pl of list) {
     const b = document.createElement("button"); b.textContent = (pl.icon || "📍") + " " + pl.name;
-    b.onclick = () => startNav({ lat: pl.lat, lon: pl.lon, name: pl.name }); box.appendChild(b);
+    b.onclick = () => previewNav({ lat: pl.lat, lon: pl.lon, name: pl.name }); box.appendChild(b);
   }
   const s = document.createElement("button"); s.textContent = "🔍 Cerca"; s.className = "unset";
   s.onclick = e => { e.stopPropagation(); showTab("nav"); toggleMenu(true); setTimeout(() => $("dest").focus(), 300); };
@@ -1177,7 +1204,7 @@ function renderPlaces() {
     b.onclick = () => {
       if (editing && set) {
         if (confirm("Togliere " + pl.name + "?")) { places = places.filter(p => p !== places.find(q => (q.key || q.name) === (pl.key || pl.name))); savePlaces(); renderPlaces(); }
-      } else if (set) startNav({ lat: pl.lat, lon: pl.lon, name: pl.name });
+      } else if (set) previewNav({ lat: pl.lat, lon: pl.lon, name: pl.name });
       else { pendingSave = pl; $("saveHint").hidden = false; $("saveHint").textContent = "Cerca l'indirizzo di " + pl.name + " e toccalo per salvarlo."; $("dest").focus(); }
     };
     box.appendChild(b);
@@ -1243,7 +1270,7 @@ async function search(q) {
       b.innerHTML = "<span></span><small></small>";
       b.firstChild.textContent = title; b.lastChild.textContent = sub;
       const r = { lat, lon, name: title };
-      b.onclick = () => pendingSave ? savePlace(pendingSave, r) : startNav(r);
+      b.onclick = () => pendingSave ? savePlace(pendingSave, r) : previewNav(r);
       const sv = document.createElement("button"); sv.className = "save"; sv.textContent = "☆"; sv.setAttribute("aria-label", "Salva");
       sv.onclick = () => {
         const n = (prompt("Salva come (es. Casa, Lavoro, Palestra):", title) || "").trim();
@@ -1281,7 +1308,10 @@ function speak(text) {
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 
-async function startNav(dest) {
+// route: percorso già calcolato dall'anteprima (facoltativo). Senza, lo chiede a Valhalla.
+async function startNav(dest, route) {
+  const fromPreview = !!pv;
+  closePreview();
   toggleMenu(false);
   $("results").innerHTML = ""; $("dest").value = "";
   if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(""));   // sblocca la voce su iPhone (serve un tocco)
@@ -1292,10 +1322,18 @@ async function startNav(dest) {
   drawManeuver(null);
   updateLinks();
   localStorage.setItem("navDest", JSON.stringify({ ...dest, t: Date.now() }));   // per riprendere se l'app viene ricaricata
-  if (last) navRoute();
+  // il percorso dell'anteprima vale se da allora non ti sei spostato molto
+  if (route && last && distKm(route.from, last) < .3) { nav.routedAt = Date.now(); applyRoute(route); }
+  else if (last) navRoute();
+  if (fromPreview) {   // dalla vista d'insieme si torna dietro la freccia: zoom e inclinazione scorrono dal punto attuale
+    shownV = { zoom: map.getZoom(), pitch: map.getPitch(), pad: 0 };
+    if (shown) shown.camB = map.getBearing();
+    recenter();
+  }
 }
 
 function stopNav() {
+  if (pv) cancelPreview();
   setRoute(null);
   nav = null;
   localStorage.removeItem("navDest");
@@ -1317,30 +1355,118 @@ function avoidOpts(strict) {
 const valhalla = req => fetch("https://valhalla1.openstreetmap.de/route?json=" + encodeURIComponent(JSON.stringify(req)))
   .then(async r => { const j = await r.json(); if (!r.ok || !j.trip) throw new Error(j.error || r.status); return j; });
 
+// Partenza per Valhalla: posizione attuale e, in movimento, la direzione (così non propone inversioni)
+function routeFrom() {
+  const from = { lat: last.lat, lon: last.lon };
+  if (last.kmh >= 10 && heading != null) { from.heading = Math.round(heading); from.heading_tolerance = 45; }
+  return from;
+}
+// Chiede il percorso e lo prepara per la guida. Restituisce un array di percorsi: oggi uno solo;
+// per le alternative basta aggiungere "alternates" alla richiesta: Valhalla le mette in j.alternates.
+async function fetchRoutes(from, dest) {
+  const req = { locations: [from, { lat: dest.lat, lon: dest.lon }], costing: dest.costing || cfg.mode,
+    language: "it-IT", units: "kilometers", costing_options: dest.costing ? {} : avoidOpts(true) };   // a piedi niente "evita"
+  const strict = (req.costing_options[cfg.mode] || {}).exclude_unpaved;
+  const j = await valhalla(req).catch(e => { if (!strict) throw e; req.costing_options = avoidOpts(false); return valhalla(req); });
+  return [j, ...(j.alternates || [])].map(a => parseTrip(a.trip, from));
+}
+function parseTrip(trip, from) {
+  const leg = trip.legs[0], shape = decode6(leg.shape), cum = [0];
+  for (let i = 1; i < shape.length; i++) cum.push(cum[i - 1] + mDist(shape[i - 1], shape[i]));
+  return { shape, cum, man: leg.maneuvers, total: cum[cum.length - 1], time: trip.summary.time,
+    from: { lat: from.lat, lon: from.lon }, t: Date.now() };
+}
+function applyRoute(r) {   // un percorso calcolato diventa quello della guida
+  Object.assign(nav, { shape: r.shape, cum: r.cum, man: r.man, total: r.total, time: r.time, seg: 0, off: 0, said: {} });
+  if (!pv) setRoute(nav.shape);   // con l'anteprima aperta sulla mappa resta il percorso in anteprima
+  if (last) navUpdate(last);
+}
+
 async function navRoute(force) {
   if (!nav || !last || nav.busy) return;
   if (!force && Date.now() - nav.routedAt < 10000) return;
-  nav.busy = true; nav.routedAt = Date.now();
-  const from = { lat: last.lat, lon: last.lon };
-  if (last.kmh >= 10 && heading != null) { from.heading = Math.round(heading); from.heading_tolerance = 45; }
-  const req = { locations: [from, { lat: nav.dest.lat, lon: nav.dest.lon }], costing: nav.dest.costing || cfg.mode,
-    language: "it-IT", units: "kilometers", costing_options: nav.dest.costing ? {} : avoidOpts(true) };   // a piedi niente "evita"
+  const n = nav;
+  n.busy = true; n.routedAt = Date.now();
   try {
-    const strict = (req.costing_options[cfg.mode] || {}).exclude_unpaved;
-    const j = await valhalla(req).catch(e => { if (!strict) throw e; req.costing_options = avoidOpts(false); return valhalla(req); });
-    if (!nav) return;
-    const leg = j.trip.legs[0];
-    nav.shape = decode6(leg.shape);
-    nav.cum = [0];
-    for (let i = 1; i < nav.shape.length; i++) nav.cum.push(nav.cum[i - 1] + mDist(nav.shape[i - 1], nav.shape[i]));
-    nav.man = leg.maneuvers; nav.total = nav.cum[nav.cum.length - 1]; nav.time = j.trip.summary.time;
-    nav.seg = 0; nav.off = 0; nav.said = {};
-    setRoute(nav.shape);
-    navUpdate(last);
+    const [r] = await fetchRoutes(routeFrom(), n.dest);
+    if (nav === n) applyRoute(r);
   } catch (e) {
-    if (nav) { $("manDist").textContent = "--"; $("manText").textContent = "Percorso non trovato. Riprovo…"; }
-  } finally { if (nav) nav.busy = false; }
+    if (nav === n) { $("manDist").textContent = "--"; $("manText").textContent = "Percorso non trovato. Riprovo…"; }
+  } finally { n.busy = false; }
 }
+
+// ---------- Anteprima del percorso prima di partire ----------
+// La mappa smette di seguirti e mostra tutto il percorso; in basso tempo, km, arrivo e i tasti Parti / Annulla.
+// pv = { dest, routes, sel }: routes è un array (oggi un percorso), sel l'indice di quello scelto.
+let pv = null, pvPin = null;
+function previewNav(dest) {
+  toggleMenu(false);
+  $("results").innerHTML = ""; $("dest").value = "";
+  closePreview();
+  pv = { dest, routes: null, sel: 0, wait: !last };
+  follow = false; clearTimeout(recenterTimer); $("recenter").style.display = "none";
+  $("mapPanel").classList.add("preview");
+  $("pvName").textContent = dest.name;
+  $("pvTime").textContent = ""; $("pvSub").textContent = last ? "Calcolo il percorso…" : "Aspetto il GPS…";
+  if (!pvPin) { const el = document.createElement("div"); el.className = "pvPin"; pvPin = new maplibregl.Marker({ element: el }); }
+  pvPin.setLngLat([dest.lon, dest.lat]).addTo(map);
+  setRoute(null);
+  fitPreview(last ? [[last.lat, last.lon], [dest.lat, dest.lon]] : [[dest.lat, dest.lon]]);
+  previewRoute();
+}
+async function previewRoute() {
+  const p = pv;
+  if (!p || !last || p.busy) return;
+  p.busy = true; p.wait = false;
+  try {
+    const routes = await fetchRoutes(routeFrom(), p.dest);
+    if (pv === p) showPreview(p.dest, routes, 0);
+  } catch (e) {
+    if (pv === p) { $("pvTime").textContent = ""; $("pvSub").textContent = "Percorso non trovato: con Parti riprovo durante la guida"; }
+  } finally { p.busy = false; }
+}
+function showPreview(dest, routes, sel) {
+  pv = Object.assign(pv || {}, { dest, routes, sel });
+  const r = routes[sel];
+  setRoute(r.shape);   // le alternative andranno disegnate qui, più tenui, sotto quella scelta
+  const min = Math.max(1, Math.round(r.time / 60));
+  $("pvTime").textContent = min < 60 ? min + " min" : Math.floor(min / 60) + " h " + String(min % 60).padStart(2, "0");
+  $("pvSub").textContent = fmtDist(r.total) + " · arrivo " +
+    new Date(Date.now() + r.time * 1000).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+  fitPreview(routes.flatMap(x => x.shape));
+}
+// Inquadra i punti lasciando spazio al pannello in basso e a ciò che copre la mappa a destra
+function fitPreview(pts) {
+  if (!pts.length || !map) return;
+  const b = new maplibregl.LngLatBounds([pts[0][1], pts[0][0]], [pts[0][1], pts[0][0]]);
+  for (const [la, lo] of pts) b.extend([lo, la]);
+  const mr = map.getContainer().getBoundingClientRect();
+  let right = $("mapPanel").classList.contains("navOn") ? 84 : 48;   // con la guida attiva ci sono i tasti ＋ －
+  for (const k of cfg.slots) {   // riquadri sopra la mappa (se un giorno la mappa va a tutto schermo)
+    const r = $(PANELS[k][0]).getBoundingClientRect();
+    if (r.width && r.left < mr.right && r.right > mr.left && r.top < mr.bottom && r.bottom > mr.top) right = Math.max(right, mr.right - r.left + 24);
+  }
+  const padding = { top: 48, left: 48, right, bottom: $("preview").offsetHeight + 40 };
+  if (padding.left + padding.right > mr.width - 40 || padding.top + padding.bottom > mr.height - 40) return;
+  map.stop();
+  map.jumpTo({ pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
+  map.fitBounds(b, { padding, bearing: 0, maxZoom: 16.5, duration: 700, linear: true });
+}
+function closePreview() {
+  if (!pv) return;
+  pv = null;
+  $("mapPanel").classList.remove("preview");
+  if (pvPin) pvPin.remove();
+}
+function cancelPreview() {
+  closePreview();
+  setRoute(nav ? nav.shape : null);   // se stavi già navigando, torna il percorso in corso
+  shownV = { zoom: map.getZoom(), pitch: map.getPitch(), pad: 0 };
+  if (shown) shown.camB = map.getBearing();
+  recenter();
+}
+$("pvGo").onclick = () => { if (pv) startNav(pv.dest, pv.routes && pv.routes[pv.sel]); };
+$("pvCancel").onclick = cancelPreview;
 
 // Punto del percorso più vicino: cerca vicino all'ultimo tratto, così non salta su strade parallele.
 function snap(p) {
@@ -1446,7 +1572,7 @@ function showPark() {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") savePark(); });
 addEventListener("pagehide", savePark);
-$("parkGo").onclick = () => startNav({ lat: park.lat, lon: park.lon, name: "Parcheggio", costing: "pedestrian" });   // ci si va a piedi
+$("parkGo").onclick = () => previewNav({ lat: park.lat, lon: park.lon, name: "Parcheggio", costing: "pedestrian" });   // ci si va a piedi
 $("parkForget").onclick = () => { park = null; localStorage.removeItem("park"); showPark(); };
 
 // Rotatoria (senso antiorario): si entra dal basso, arco percorso fino all'uscita, freccia d'uscita e numero dell'uscita al centro.
