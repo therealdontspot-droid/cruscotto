@@ -509,6 +509,11 @@
   /* testi principali */
   html.gloves #speed { font-size: min(18.5vh, 12vw); }
   html.gloves #drive.nav #speed { font-size: min(15vh, 10vw); }
+  /* schermi bassi in navigazione: con corsie e cartello lo spazio è poco */
+  @media (max-height: 400px) {
+    html.gloves #drive.nav #speed { font-size: min(11.5vh, 8vw); }
+    html.gloves #drive.nav .ln { height: 22px; }
+  }
   html.gloves #manDist, html.gloves .nbDist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   html.gloves #manDist { font-size: min(40px, 9.5vh); }
   html.gloves #manIcon { width: 56px; height: 56px; }
