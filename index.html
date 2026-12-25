@@ -349,6 +349,62 @@
   #spMsg { background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 999px;
     box-shadow: inset 0 0 0 1px var(--edge), 0 8px 24px rgba(0,0,0,.4); font: 600 15px var(--ui); }
   .parkPin { box-shadow: 0 4px 12px rgba(0,0,0,.45); font-family: var(--num) !important; }
+
+  /* ---------- Prima configurazione guidata ---------- */
+  #setup { position: fixed; inset: 0; z-index: 960; display: flex; align-items: center; justify-content: center;
+    padding: calc(12px + var(--st)) calc(16px + var(--sr)) calc(12px + var(--sb)) calc(16px + var(--sl));
+    background: rgba(0,0,0,.3); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: suFade .3s ease-out; }
+  #setup[hidden] { display: none; }
+  .suCard { width: min(780px, 100%); height: min(392px, 100%); display: flex; flex-direction: column; padding: 16px 22px 18px;
+    background: var(--menu); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
+    border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--edge), 0 24px 70px rgba(0,0,0,.45);
+    color: var(--ink); font-family: var(--ui); animation: suUp .4s cubic-bezier(.2,.8,.2,1); }
+  @keyframes suFade { from { opacity: 0; } }
+  @keyframes suUp { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+  .suHead { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
+  #suStep { font: 600 12px var(--ui); letter-spacing: 1.2px; text-transform: uppercase; color: var(--acc); }
+  .suSkip { border: 0; background: none; color: var(--dim); font: 600 14px var(--ui); padding: 8px 2px; cursor: pointer; }
+  .suBody { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 28px; margin-top: 4px; }
+  .suIntro { display: flex; flex-direction: column; justify-content: center; }
+  .suIcon { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font-size: 29px;
+    background: color-mix(in srgb, var(--acc) 15%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--acc) 45%, transparent); }
+  .suIntro h1 { font: 700 30px/1.1 var(--ui); letter-spacing: -.3px; margin: 14px 0 8px; }
+  .suIntro p { margin: 0; color: var(--dim); font: 500 15px/1.4 var(--ui); }
+  .suCtl { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 2px; }
+  .suIn { margin: auto 0; }   /* centrato, ma se il contenuto è lungo scorre dall'alto */
+  .suCtl h2 { font: 600 12px var(--ui); letter-spacing: 1.2px; text-transform: uppercase; color: var(--dim); margin: 16px 4px 8px; }
+  .suCtl h2:first-child { margin-top: 0; }
+  .suCtl .seg button { font-size: 14px; min-width: 0; padding: 0 4px; white-space: nowrap; }
+  .suCtl .swatches { gap: 12px; padding: 4px; }
+  .suCtl .swatches button.on { box-shadow: 0 0 0 3px var(--panel2), 0 0 0 5.5px var(--c); }
+  .suSaved, .suNote { margin: 10px 6px 0; color: var(--dim); font: 500 14px/1.35 var(--ui); }
+  .suQ { width: 100%; box-sizing: border-box; margin-top: 10px; height: 48px; padding: 0 20px; border: 0; border-radius: 999px;
+    background: rgba(var(--fg),.06); box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink); font: 500 16px var(--ui); }
+  .suQ:focus { outline: none; box-shadow: inset 0 0 0 2px var(--acc); }
+  .suRes button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin-top: 6px; padding: 9px 18px;
+    border: 0; border-radius: 18px; background: rgba(var(--fg),.05); color: var(--ink); text-align: left; cursor: pointer; }
+  .suRes button span { font: 600 15px var(--ui); }
+  .suRes button small { font: 500 13px var(--ui); color: var(--dim); }
+  .suSum { display: grid; gap: 2px; background: rgba(var(--fg),.04); border-radius: 20px; padding: 6px 16px; }
+  .suSum div { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .suSum div:last-child { border-bottom: 0; }
+  .suSum span { color: var(--dim); font: 500 14px var(--ui); white-space: nowrap; }
+  .suSum b { font: 600 15px var(--ui); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .suSw { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--c); vertical-align: middle; }
+  .suFoot { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .suDots { flex: 1; display: flex; gap: 6px; align-items: center; }
+  .suDots i { width: 8px; height: 8px; border-radius: 999px; background: rgba(var(--fg),.18); transition: width .3s, background .3s; }
+  .suDots i.done { background: color-mix(in srgb, var(--acc) 45%, transparent); }
+  .suDots i.on { width: 26px; background: var(--acc); }
+  .suBtn { height: 48px; min-width: 112px; padding: 0 22px; border: 0; border-radius: 999px; cursor: pointer;
+    background: rgba(var(--fg),.08); color: var(--ink); font: 700 16px var(--ui); }
+  .suBtn.suGo { min-width: 140px; background: var(--acc); color: var(--onacc);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--acc) 35%, transparent); }
+  .suAgain { display: block; margin: 18px auto 0; height: 38px; padding: 0 18px; border: 0; border-radius: 999px;
+    background: rgba(var(--fg),.06); color: var(--dim); font: 600 14px var(--ui); cursor: pointer; }
+  @media (max-width: 720px) { .suBody { grid-template-columns: 170px minmax(0, 1fr); gap: 18px; } .suIntro h1 { font-size: 24px; }
+    .suIntro p { font-size: 14px; } .suIcon { width: 50px; height: 50px; font-size: 24px; } }
+  @media (max-height: 380px) { .suIntro p { font-size: 13px; } .suIntro h1 { margin: 8px 0 4px; } }
 </style>
 </head>
 <body>
@@ -491,6 +547,7 @@
     <h2>Riquadro in basso</h2>
     <div class="seg slot" data-slot="1"></div>
     <p class="menuNote">Se scegli lo stesso contenuto dell'altro riquadro, i due si scambiano. Il meteo segue la tua posizione (dati Open-Meteo).</p>
+    <button class="suAgain" id="suAgain">↺ Rifai la configurazione</button>
   </section>
 
   <section data-tab="music">
@@ -502,6 +559,17 @@
   </section>
 </div>
 
+
+<div id="setup" hidden>
+  <div class="suCard" role="dialog" aria-modal="true" aria-labelledby="suTitle">
+    <div class="suHead"><span id="suStep"></span><button class="suSkip" id="suSkip">Salta tutto</button></div>
+    <div class="suBody">
+      <div class="suIntro"><div class="suIcon" id="suIcon"></div><h1 id="suTitle"></h1><p id="suText"></p></div>
+      <div class="suCtl"><div class="suIn" id="suCtl"></div></div>
+    </div>
+    <div class="suFoot"><div class="suDots" id="suDots"></div><button class="suBtn" id="suBack">Indietro</button><button class="suBtn suGo" id="suNext">Avanti</button></div>
+  </div>
+</div>
 
 <div class="overlay" id="rotate">
   <h1>↻</h1>
@@ -886,6 +954,7 @@ function showWeather(w) {
 
 // ---------- Impostazioni (salvate sul telefono) ----------
 const ANDROID = /Android/i.test(navigator.userAgent);
+const firstRun = !localStorage.getItem("cfg");   // nessuna impostazione salvata: prima apertura
 const cfg = Object.assign({ mapType: "vector", music: "apple", mode: "auto", voice: "on", tab: "nav",
   detail: "roads", slots: ["speed", "music"], zoom: "0", poi: { fuel: true, bar: true, food: true, hotel: true, refs: true },
   avoid: { highways: false, tolls: false, unpaved: false }, theme: "auto", accent: "#0a84ff" },
@@ -1229,15 +1298,22 @@ $("dest").addEventListener("input", () => {
   if (q.length < 3) { $("results").innerHTML = ""; return; }
   searchTimer = setTimeout(() => search(q), 400);
 });
-async function search(q) {
+// Chiede a Photon fino a 5 luoghi vicini a te: [{lat, lon, title, sub}]
+async function photon(q) {
   const near = last ? `&lat=${last.lat.toFixed(2)}&lon=${last.lon.toFixed(2)}` : "";
+  const j = await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5${near}`)).json();
+  return (j.features || []).map(f => {
+    const pr = f.properties, [lon, lat] = f.geometry.coordinates;
+    const title = pr.name || [pr.street, pr.housenumber].filter(Boolean).join(" ") || pr.city || "Luogo";
+    const sub = [pr.name && pr.street ? [pr.street, pr.housenumber].filter(Boolean).join(" ") : "", pr.city, pr.country].filter(Boolean).join(", ");
+    return { lat, lon, title, sub };
+  });
+}
+async function search(q) {
   try {
-    const j = await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5${near}`)).json();
+    const list = await photon(q);
     $("results").innerHTML = "";
-    for (const f of j.features || []) {
-      const pr = f.properties, [lon, lat] = f.geometry.coordinates;
-      const title = pr.name || [pr.street, pr.housenumber].filter(Boolean).join(" ") || pr.city || "Luogo";
-      const sub = [pr.name && pr.street ? [pr.street, pr.housenumber].filter(Boolean).join(" ") : "", pr.city, pr.country].filter(Boolean).join(", ");
+    for (const { lat, lon, title, sub } of list) {
       const row = document.createElement("div"); row.className = "row";
       const b = document.createElement("button");
       b.innerHTML = "<span></span><small></small>";
@@ -1257,6 +1333,102 @@ async function search(q) {
     if (!$("results").children.length) $("results").innerHTML = '<p class="menuNote">Nessun risultato.</p>';
   } catch (e) { $("results").innerHTML = '<p class="menuNote">Ricerca non disponibile: controlla la connessione.</p>'; }
 }
+
+// ---------- Prima configurazione guidata ----------
+// Compare solo alla prima apertura (o da "Rifai la configurazione"); il GPS e la mappa partono comunque sotto.
+// I comandi sono copie di quelli del menu: toccarli preme il tasto vero, così tutto resta in un posto solo.
+const SETUP = [
+  { icon: "👋", title: "Benvenuto", text: "Pochi tocchi per sistemare il cruscotto. Puoi cambiare tutto quando vuoi dal menu a pallino.", ui: suLook },
+  { icon: "🏠", title: "Casa e Lavoro", text: "Salvali per partire con un tocco dal riquadro Indicazioni.", ui: suPlaces },
+  { icon: "🎵", title: "Musica", text: "Scegli l'app che usi in auto: il riquadro Musica la apre al volo.", ui: suMusic },
+  { icon: "🧩", title: "Riquadri", text: "Accanto alla mappa ci sono due riquadri. Scegli cosa mostrare.", ui: suPanels },
+  { icon: "🏁", title: "Pronti", text: "Tutto salvato su questo telefono. Buon viaggio!", ui: suDone },
+];
+let suI = 0, suWho = "casa", suTimer = null;
+const suLabel = (src, v) => (src.querySelector(`[data-v="${v}"]`) || {}).textContent || "";
+// copia i tasti di un comando del menu; il tocco preme l'originale e ridisegna il passo
+function suMirror(el, src) {
+  el.innerHTML = src.innerHTML;
+  el.querySelectorAll("button").forEach((b, i) => b.onclick = () => { src.querySelectorAll("button")[i].click(); suShow(); });
+}
+function suLook(box) {
+  box.innerHTML = '<h2>Tema</h2><div class="seg"></div><h2>Colore della direzione</h2><div class="swatches"></div>';
+  suMirror(box.querySelector(".seg"), $("segTheme")); suMirror(box.querySelector(".swatches"), $("swatches"));
+}
+function suPlaces(box) {
+  const got = k => places.find(p => p.key === k && p.lat != null);
+  box.innerHTML = `<div class="seg">${PRESETS.map(p => `<button data-k="${p.key}">${p.icon} ${p.name}${got(p.key) ? " ✓" : ""}</button>`).join("")}</div>
+    <p class="suSaved"></p><input class="suQ" type="search" placeholder="Cerca l'indirizzo" autocomplete="off" enterkeyhint="search"><div class="suRes"></div>`;
+  const pr = PRESETS.find(p => p.key === suWho), cur = got(suWho), res = box.querySelector(".suRes"), q = box.querySelector(".suQ");
+  box.querySelectorAll(".seg button").forEach(b => { b.classList.toggle("on", b.dataset.k === suWho); b.onclick = () => { suWho = b.dataset.k; suShow(); }; });
+  box.querySelector(".suSaved").textContent = cur ? "Salvato: " + cur.addr : "Indirizzo di " + pr.name + " non ancora salvato.";
+  q.placeholder = "Cerca l'indirizzo di " + pr.name;
+  q.oninput = () => {
+    clearTimeout(suTimer);
+    const t = q.value.trim();
+    if (t.length < 3) { res.innerHTML = ""; return; }
+    suTimer = setTimeout(async () => {
+      let list;
+      try { list = await photon(t); } catch (e) { res.innerHTML = '<p class="suNote">Ricerca non disponibile: controlla la connessione.</p>'; return; }
+      res.innerHTML = list.length ? "" : '<p class="suNote">Nessun risultato.</p>';
+      for (const r of list) {
+        const b = document.createElement("button");
+        b.innerHTML = "<span></span><small></small>"; b.firstChild.textContent = r.title; b.lastChild.textContent = r.sub;
+        b.onclick = () => {
+          savePlace(pr, { lat: r.lat, lon: r.lon, name: r.title });
+          const next = PRESETS.find(p => !got(p.key));   // passa da solo a quello che manca
+          if (next) suWho = next.key;
+          suShow();
+        };
+        res.appendChild(b);
+      }
+    }, 400);
+  };
+}
+function suMusic(box) {
+  box.innerHTML = '<div class="seg"></div><p class="suNote"></p>';
+  suMirror(box.querySelector(".seg"), $("segMusic"));
+  box.querySelector(".suNote").textContent = cfg.music === "spotify"
+    ? "Con Spotify vedi il brano e hai i comandi nel riquadro. Lo colleghi dal menu, scheda Musica (serve Spotify Premium)."
+    : ANDROID ? "I comandi restano nella tendina delle notifiche." : "I comandi restano nella Dynamic Island: tienila premuta.";
+}
+function suPanels(box) {
+  box.innerHTML = '<h2>Riquadro in alto</h2><div class="seg"></div><h2>Riquadro in basso</h2><div class="seg"></div>';
+  const segs = box.querySelectorAll(".seg");
+  document.querySelectorAll(".slot").forEach((src, i) => suMirror(segs[i], src));
+}
+function suDone(box) {
+  const got = k => { const p = places.find(x => x.key === k && x.lat != null); return p ? p.addr : "non salvato"; };
+  const rows = [["Tema", suLabel($("segTheme"), cfg.theme)], ["Colore", `<i class="suSw" style="--c:${cfg.accent}"></i>`],
+    ["🏠 Casa", got("casa")], ["💼 Lavoro", got("lavoro")], ["Musica", suLabel($("segMusic"), cfg.music)],
+    ["Riquadri", cfg.slots.map(k => PANELS[k][1]).join(" · ")]];
+  box.innerHTML = '<div class="suSum"></div>';
+  for (const [k, v] of rows) {
+    const r = document.createElement("div"); r.innerHTML = "<span></span><b></b>";
+    r.firstChild.textContent = k;
+    if (k === "Colore") r.lastChild.innerHTML = v; else r.lastChild.textContent = v;
+    box.firstChild.appendChild(r);
+  }
+}
+function suShow() {
+  const st = SETUP[suI], end = suI === SETUP.length - 1;
+  $("suStep").textContent = `Passo ${suI + 1} di ${SETUP.length}`;
+  $("suIcon").textContent = st.icon; $("suTitle").textContent = st.title; $("suText").textContent = st.text;
+  st.ui($("suCtl"));
+  $("suDots").innerHTML = SETUP.map((s, i) => `<i class="${i === suI ? "on" : i < suI ? "done" : ""}"></i>`).join("");
+  $("suBack").style.visibility = suI ? "" : "hidden";
+  $("suSkip").style.visibility = end ? "hidden" : "";
+  const noPlaces = st.ui === suPlaces && !places.some(p => p.key && p.lat != null);
+  $("suNext").textContent = end ? "Inizia" : noPlaces ? "Salta" : "Avanti";
+}
+function suOpen() { suI = 0; suWho = "casa"; toggleMenu(false); $("setup").hidden = false; suShow(); }
+function suClose() { cfg.setupDone = true; saveCfg(); $("setup").hidden = true; clearTimeout(suTimer); }
+$("suNext").onclick = () => { if (suI === SETUP.length - 1) suClose(); else { suI++; suShow(); } };
+$("suBack").onclick = () => { if (suI) { suI--; suShow(); } };
+$("suSkip").onclick = suClose;
+$("suAgain").onclick = suOpen;
+if (firstRun) { cfg.setupDone = false; saveCfg(); }   // chi aveva già impostazioni non la vede
+if (cfg.setupDone === false) suOpen();
 
 // ---------- Navigazione svolta per svolta (Valhalla, dati OpenStreetMap) ----------
 let nav = null;
