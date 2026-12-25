@@ -58,6 +58,7 @@
   }
   const m = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r; return Math.hypot(x, y) * 6371000; };
   let rotonda = false;   // ultima ricerca con "rotonda" -> percorso con rotatoria
+  let uscita = null;     // ricerca con "uscita" (autostrada, cartello verde) o "svincolo" (extraurbana, blu)
   function route(from, to) {
     const [i0, j0] = snapNode(from.lat, from.lon), [i1, j1] = snapNode(to.lat, to.lon);
     // l'auto è su una via orizzontale (riga) o verticale (colonna): prosegue su quella, poi una sola svolta
@@ -76,6 +77,14 @@
         const r = `Alla rotatoria prendi la ${n}ª uscita in ${second}.`;
         man.push({ type: 26, instruction: r, verbal_pre_transition_instruction: r, verbal_transition_alert_instruction: r, roundabout_exit_count: n, bearing_before: b0, bearing_after: (b0 + 90) % 360, begin_shape_index: k },
           { type: 27, instruction: `Esci dalla rotatoria in ${second}.`, bearing_before: (b1 + 270) % 360, bearing_after: b1, begin_shape_index: k });
+      } else if (uscita) {   // svolta come uscita (Valhalla: 20 uscita a destra, 21 a sinistra) con i dati del cartello
+        const A = uscita === "A";
+        const sign = A ? { exit_number_elements: [{ text: "12" }], exit_branch_elements: [{ text: "A4" }],
+            exit_toward_elements: [{ text: "Bergamo" }, { text: "Brescia" }] }
+          : { exit_branch_elements: [{ text: "SS36" }], exit_toward_elements: [{ text: "Monza", consecutive_count: 1 }, { text: "Lecco Valsassina" }] };
+        const r = A ? "Prendi l'uscita 12 in direzione A4: Bergamo, Brescia." : "Prendi lo svincolo SS36 in direzione Monza, Lecco Valsassina.";
+        man[0].highway = A;
+        man.push({ type: right ? 20 : 21, instruction: r, verbal_pre_transition_instruction: r, verbal_transition_alert_instruction: r, sign, begin_shape_index: k });
       } else
       man.push({ type: right ? 10 : 15, instruction: ins, verbal_pre_transition_instruction: ins, verbal_transition_alert_instruction: ins, begin_shape_index: k });
     }
@@ -109,6 +118,7 @@
     if (url.includes("photon.komoot.io")) {
       const q = decodeURIComponent((url.match(/q=([^&]*)/) || [])[1] || "Luogo");
       rotonda = /rotond/i.test(q);
+      uscita = /uscita/i.test(q) ? "A" : /svincolo/i.test(q) ? "S" : null;
       const t = q.charAt(0).toUpperCase() + q.slice(1);
       return json({ features: [[3, 3, t, "Milano"], [-3, 2, t + " 2", "Sesto San Giovanni"], [2, -3, "Via " + t, "Monza"]].map(([i, j, name, city]) =>
         ({ geometry: { coordinates: [C.lon + j * DLON + .0004, C.lat + i * DLAT + .0003] }, properties: { name, city, country: "Italia" } })) });

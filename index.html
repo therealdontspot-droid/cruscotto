@@ -349,6 +349,21 @@
   #spMsg { background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 999px;
     box-shadow: inset 0 0 0 1px var(--edge), 0 8px 24px rgba(0,0,0,.4); font: 600 15px var(--ui); }
   .parkPin { box-shadow: 0 4px 12px rgba(0,0,0,.45); font-family: var(--num) !important; }
+  /* ---- Cartelli delle uscite ---- */
+  #drive .navTop { min-width: 0; }   /* il cartello lungo si accorcia invece di allargare il riquadro */
+  div:has(> #sign), div:has(> .sign) { flex: 1; }   /* la colonna del testo usa tutta la larghezza libera */
+  #sign, .sign { min-width: 0; margin: 0 14px 4px 0; }
+  #sign:empty, .sign:empty { display: none; }
+  /* col cartello la frase sotto sta su una riga: le stesse informazioni sono già sul cartello */
+  #sign:not(:empty) ~ #manText, .sign:not(:empty) ~ .nbText { -webkit-line-clamp: 1; }
+  .sgBox { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 3px 12px 3px 5px; border-radius: 9px;
+    color: #fff; box-shadow: inset 0 0 0 2px rgba(255,255,255,.9), 0 0 0 1px rgba(0,0,0,.14); line-height: 1.15; }
+  .sgBox:not(:has(.sgNum)) { padding-left: 12px; }
+  .sgA { background: #0b7a3e; }
+  .sgS { background: #1d4fa8; }
+  .sgNum { flex: none; font-family: var(--num); font-size: 12px; font-weight: 700; letter-spacing: .5px; padding: 1px 6px;
+    border-radius: 5px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.9); }
+  .sgTxt { min-width: 0; font-family: var(--ui); font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -364,7 +379,7 @@
   <div class="panel" id="drive">
     <div class="navTop navOnly">
       <svg id="manIcon" viewBox="0 0 48 48"><g id="manShape"></g></svg>
-      <div style="min-width:0"><div id="manDist">--</div><div id="manText">Calcolo il percorso…</div></div>
+      <div style="min-width:0"><div id="sign"></div><div id="manDist">--</div><div id="manText">Calcolo il percorso…</div></div>
     </div>
     <svg id="gauge" class="noNav" viewBox="0 0 200 200" aria-hidden="true">
       <path class="gTrack" d="M31.5 147.5 A84 84 0 1 1 168.5 147.5" pathLength="100"/>
@@ -387,7 +402,7 @@
   <div class="panel" id="navBox" style="display:none">
     <div class="nbTop">
       <svg class="nbIcon" viewBox="0 0 48 48"><g data-mirror="manShape"></g></svg>
-      <div style="min-width:0"><div class="nbDist" data-mirror="manDist">--</div><div class="nbText" data-mirror="manText"></div></div>
+      <div style="min-width:0"><div class="sign" data-mirror="sign"></div><div class="nbDist" data-mirror="manDist">--</div><div class="nbText" data-mirror="manText"></div></div>
     </div>
     <div class="nbEta"><span data-mirror="etaTime">--:--</span><span data-mirror="etaLeft">-- km</span></div>
     <div class="nbIdle">
@@ -1125,7 +1140,7 @@ document.querySelectorAll(".slot").forEach(box => {
 // Il riquadro Indicazioni copia le svolte calcolate per il riquadro Velocità
 const mirror = () => document.querySelectorAll("[data-mirror]").forEach(el => {
   const src = $(el.dataset.mirror);
-  if (src) { if (el.tagName === "g") el.innerHTML = src.innerHTML; else el.textContent = src.textContent; }
+  if (src) { if (el.tagName === "g" || el.dataset.mirror === "sign") el.innerHTML = src.innerHTML; else el.textContent = src.textContent; }
 });
 new MutationObserver(mirror).observe($("drive"), { subtree: true, childList: true, characterData: true });
 // Senza navigazione: tasti rapidi per le destinazioni salvate
@@ -1289,7 +1304,7 @@ async function startNav(dest) {
   nav = { dest, shape: [], cum: [], man: [], seg: 0, off: 0, routedAt: 0, said: {}, total: 0, time: 0 };
   $("stopNav").hidden = false; applyPanels();
   $("manDist").textContent = "--"; $("manText").textContent = last ? "Calcolo il percorso…" : "Aspetto il GPS…";
-  drawManeuver(null);
+  drawManeuver(null); drawSign(null);
   updateLinks();
   localStorage.setItem("navDest", JSON.stringify({ ...dest, t: Date.now() }));   // per riprendere se l'app viene ricaricata
   if (last) navRoute();
@@ -1372,7 +1387,7 @@ function navUpdate(p) {
 
   const left = nav.total - sn.along;
   if (left < 30) {
-    $("manDist").textContent = "Arrivato"; $("manText").textContent = nav.dest.name; drawManeuver({ type: 4 });
+    $("manDist").textContent = "Arrivato"; $("manText").textContent = nav.dest.name; drawManeuver({ type: 4 }); drawSign(null);
     showEta(0); $("etaLeft").textContent = "0 m";
     if (!nav.said.end) { nav.said.end = 1; localStorage.removeItem("navDest"); speak("Sei arrivato a destinazione"); setTimeout(() => nav && nav.said.end && stopNav(), 15000); }
     return;
@@ -1383,7 +1398,7 @@ function navUpdate(p) {
   const m = nav.man[k], d = nav.cum[m.begin_shape_index] - sn.along;
   $("manDist").textContent = fmtDist(d);
   $("manText").textContent = m.instruction || "";
-  drawManeuver(m);
+  drawManeuver(m); drawSign(m, nav.man[k - 1]);
   showEta(nav.time * (left / nav.total));
   $("etaLeft").textContent = fmtDist(left);
 
@@ -1415,6 +1430,23 @@ function drawManeuver(m) {
   if (m.type === 26 || m.type === 27) { g.innerHTML = roundaboutSvg(m, c); return; }
   const a = TURN[m.type] || 0;
   g.innerHTML = `<g transform="rotate(${a} 24 30)"><path d="M24 44V12M13 22l11-11 11 11" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+}
+
+// Cartello dell'uscita: solo per rampe, uscite, bivi e immissioni (tipi Valhalla 17-25) con dati "sign"
+const escHtml = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function drawSign(m, prev) {
+  const s = m && m.type >= 17 && m.type <= 25 && m.sign, el = $("sign");
+  const txt = k => s && s[k] ? s[k].map(e => e.text).filter(Boolean) : [];
+  const num = txt("exit_number_elements")[0], branch = txt("exit_branch_elements").slice(0, 2),
+    toward = txt("exit_toward_elements").slice(0, 2), name = txt("exit_name_elements")[0];
+  const main = [...toward, ...branch].join(" · ") || name || "";
+  if (!main && !num) { if (el.innerHTML) el.innerHTML = ""; return; }
+  // verde se si è in autostrada o si va verso un'autostrada (A1, A 4...), altrimenti blu
+  const green = (prev && prev.highway) || m.highway || [...branch, ...toward].some(t => /^A\s?\d/.test(t));
+  const top = num ? "USCITA " + num : main ? (name && name !== main ? name : "") : "";
+  const html = `<div class="sgBox ${green ? "sgA" : "sgS"}">${top ? `<span class="sgNum">${escHtml(top)}</span>` : ""}` +
+    `<span class="sgTxt">${escHtml(main || "Uscita")}</span></div>`;
+  if (el.innerHTML !== html) el.innerHTML = html;
 }
 
 // ---------- Dove ho parcheggiato ----------
