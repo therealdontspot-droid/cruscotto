@@ -357,6 +357,17 @@
   .ln.use { background: color-mix(in srgb, var(--acc) 18%, transparent); }
   .ln path { fill: none; stroke: rgba(var(--fg),.28); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
   .ln path.on { stroke: var(--acc); stroke-width: 3; }
+  /* ---------- Limite di velocità ---------- */
+  /* il cartello si ridimensiona tutto cambiando solo font-size di #limit */
+  #limit { position: absolute; left: 0; top: 50%; transform: translateY(-50%); z-index: 1; font-size: 54px;
+    width: 1em; height: 1em; border-radius: 50%; box-sizing: border-box; background: #fff; border: .12em solid #e3231b;
+    box-shadow: 0 0 0 .025em rgba(0,0,0,.18), 0 .06em .2em rgba(0,0,0,.25);
+    display: flex; align-items: center; justify-content: center; }
+  #limit[hidden] { display: none; }
+  #limitNum { font: 700 .44em var(--num); color: #111; letter-spacing: -.02em; line-height: 1; }
+  #limit.three #limitNum { font-size: .36em; letter-spacing: -.04em; }
+  #drive.over #speed { color: #ff3b30; transition: color .2s; }
+  #drive.over .gFill { stroke: #ff3b30; }
 </style>
 </head>
 <body>
@@ -379,6 +390,7 @@
       <path id="gFill" class="gFill" d="M31.5 147.5 A84 84 0 1 1 168.5 147.5" pathLength="100"/>
     </svg>
     <div class="speedWrap">
+      <div id="limit" hidden><span id="limitNum"></span></div>
       <div class="speedRow"><span id="speed">--</span><span class="unit">km/h</span></div>
       <div id="place" class="noNav"><span id="road" hidden></span><span id="town">Cerco il GPS…</span></div>
     </div>
@@ -839,6 +851,37 @@ function onPos(pos) {
   centerOn(p);   // dopo navUpdate: la freccia usa il tratto di percorso appena calcolato
   wazeUpdate(p);
   roadAt(p);
+  limitUpdate(p);
+}
+
+// ---------- Limite di velocità ----------
+// Fonte: OpenStreetMap "maxspeed", letto dal server pubblico Valhalla col map matching (trace_attributes):
+// mando le ultime posizioni GPS e leggo edge.speed_limit dell'ultimo tratto. 0, "unlimited" o niente = non noto: cartello nascosto.
+// Al massimo una richiesta ogni 15 s, solo se mi sono spostato, mai due insieme.
+let limit = null, limAt = 0, limBusy = false, limTrail = [], limPos = null;
+function limitUpdate(p) {
+  const tl = limTrail[limTrail.length - 1];
+  if (tl && distKm(tl, p) > 1) limTrail = [];   // salto lungo (GPS perso): la traccia vecchia non serve
+  if (!tl || distKm(tl, p) > 0.015) { limTrail.push({ lat: p.lat, lon: p.lon }); if (limTrail.length > 8) limTrail.shift(); }
+  limitShow(p.kmh);
+  if (limBusy || Date.now() - limAt < 15000 || limTrail.length < 2) return;
+  if (limPos && distKm(limPos, p) < 0.05) return;   // fermo: il limite resta quello di prima
+  limBusy = true; limAt = Date.now(); limPos = { lat: p.lat, lon: p.lon };
+  const req = { shape: limTrail.map(q => ({ lat: +q.lat.toFixed(6), lon: +q.lon.toFixed(6) })), costing: "auto",
+    shape_match: "map_snap", filters: { attributes: ["edge.speed_limit"], action: "include" } };
+  fetch("https://valhalla1.openstreetmap.de/trace_attributes?json=" + encodeURIComponent(JSON.stringify(req)))
+    .then(r => r.ok ? r.json() : null)
+    .then(j => { const e = j && j.edges && j.edges[j.edges.length - 1], v = e && e.speed_limit;
+      limit = typeof v === "number" && v >= 5 && v <= 150 ? Math.round(v) : null; })
+    .catch(() => { limit = null; })
+    .finally(() => { limBusy = false; limitShow(last ? last.kmh : 0); });
+}
+function limitShow(kmh) {
+  const el = $("limit");
+  el.hidden = limit == null;
+  if (limit != null) { $("limitNum").textContent = limit; el.classList.toggle("three", limit >= 100); el.setAttribute("aria-label", `Limite ${limit} km/h`); }
+  // rosso oltre il limite più una piccola tolleranza (3 km/h, o il 5% sopra i 60)
+  $("drive").classList.toggle("over", limit != null && kmh > limit + Math.max(3, limit * .05));
 }
 
 function showHeading() {

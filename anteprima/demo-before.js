@@ -116,6 +116,19 @@
       return json({ features: [[3, 3, t, "Milano"], [-3, 2, t + " 2", "Sesto San Giovanni"], [2, -3, "Via " + t, "Monza"]].map(([i, j, name, city]) =>
         ({ geometry: { coordinates: [C.lon + j * DLON + .0004, C.lat + i * DLAT + .0003] }, properties: { name, city, country: "Italia" } })) });
     }
+    if (url.includes("trace_attributes")) {
+      // limite di velocità finto: strada più vicina all'ultima posizione (Via Brera senza maxspeed, fuori griglia nessuna strada)
+      const q = JSON.parse(decodeURIComponent(url.split("json=")[1])), p = q.shape[q.shape.length - 1];
+      const LIM = { "Strada Statale 33": 50, "Autostrada A4": 130, "Via Manzoni": 30, "Via Brera": 0 };
+      let best = null, bd = 40;
+      for (const r of roads) {
+        const [a, b] = r.pts, t = r.dir === "row" ? [a[0], Math.max(a[1], Math.min(b[1], p.lon))] : [Math.max(a[0], Math.min(b[0], p.lat)), a[1]];
+        const d = m([p.lat, p.lon], t);
+        if (d < bd) { bd = d; best = r; }
+      }
+      if (!best) return json({ error_code: 171, error: "No suitable edges near location" }, 400);
+      return json({ units: "kilometers", edges: [{ speed_limit: best.name in LIM ? LIM[best.name] : 50 }] });
+    }
     if (url.includes("valhalla")) {
       const q = JSON.parse(decodeURIComponent(url.split("json=")[1]));
       return json(route(q.locations[0], q.locations[1]));
@@ -144,7 +157,7 @@
     if (shape && shape !== car.navShape) { car.navShape = shape; car.path = shape; car.k = 0; car.p = shape[0].slice(); car.stopped = false; }
     if (!shape && car.navShape) { car.navShape = null; car.path = LOOP; car.k = 0; car.p = LOOP[0].slice(); car.stopped = false; }
     const onA4 = Math.abs(car.p[1] - node(0, 4)[1]) < 1e-5;
-    let v = car.stopped ? 0 : onA4 ? 33 : 14, left = v;
+    let v = (car.stopped ? 0 : onA4 ? 33 : 14) * (car.boost || 1), left = v;
     let h = car.k < car.path.length - 1 ? bear(car.path[car.k], car.path[car.k + 1]) : 0;
     while (left > 0 && car.k < car.path.length - 1) {
       const nx = car.path[car.k + 1], d = m(car.p, nx);
@@ -172,5 +185,5 @@
   // parcheggio di prova (2 ore fa) per far vedere il segnaposto P, se non ce n'è già uno
   if (localStorage.getItem("park") == null) localStorage.setItem("park", JSON.stringify({ lat: node(1, -1)[0], lon: node(1, -1)[1], t: Date.now() - 7200000 }));
 
-  window.DEMO = { roads, m };
+  window.DEMO = { roads, m, car, node };
 })();
