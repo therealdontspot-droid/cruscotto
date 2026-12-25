@@ -306,6 +306,7 @@
   </section>
 
   <section data-tab="nav">
+    <div class="places" id="parkRow" style="display:none;flex-wrap:nowrap;align-items:center"><span id="parkText" style="flex:1"></span><button id="parkGo">Portami lì</button><button class="edit" id="parkForget" aria-label="Dimentica il parcheggio">✕</button></div>
     <div class="places" id="places"></div>
     <input id="dest" type="search" placeholder="Dove vai?" autocomplete="off" enterkeyhint="search">
     <p class="menuNote" id="saveHint" hidden></p>
@@ -576,6 +577,7 @@ function onPos(pos) {
 
   if (!meOn) { meOn = true; me.setLngLat([p.lon, p.lat]).addTo(map); map.jumpTo({ center: [p.lon, p.lat], zoom: zoomFor(p.kmh) }); }
   last = p;
+  showPark();
   maybeWeather(p);
   if (nav) navUpdate(p);
   centerOn(p);   // dopo navUpdate: la freccia usa il tratto di percorso appena calcolato
@@ -1043,7 +1045,7 @@ async function navRoute(force) {
   nav.busy = true; nav.routedAt = Date.now();
   const from = { lat: last.lat, lon: last.lon };
   if (last.kmh >= 10 && heading != null) { from.heading = Math.round(heading); from.heading_tolerance = 45; }
-  const req = { locations: [from, { lat: nav.dest.lat, lon: nav.dest.lon }], costing: cfg.mode,
+  const req = { locations: [from, { lat: nav.dest.lat, lon: nav.dest.lon }], costing: nav.dest.costing || cfg.mode,
     language: "it-IT", units: "kilometers" };
   try {
     const r = await fetch("https://valhalla1.openstreetmap.de/route?json=" + encodeURIComponent(JSON.stringify(req)));
@@ -1129,9 +1131,42 @@ function drawManeuver(m) {
   g.innerHTML = `<g transform="rotate(${a} 24 30)"><path d="M24 44V12M13 22l11-11 11 11" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 }
 
+// ---------- Dove ho parcheggiato ----------
+// Quando l'app va in background o si chiude da fermi, l'ultima posizione diventa il parcheggio.
+let park = JSON.parse(localStorage.getItem("park") || "null"), parkMk = null, parkOn = false;
+function savePark() {
+  if (!last || Date.now() - last.t > 120000 || last.kmh > 8) return;   // GPS vecchio o in movimento: niente
+  park = { lat: last.lat, lon: last.lon, t: Date.now() };
+  localStorage.setItem("park", JSON.stringify(park));
+}
+function agoText(t) {
+  const min = Math.round((Date.now() - t) / 60000);
+  return min < 1 ? "adesso" : min < 60 ? min + " min fa" : min < 1440 ? Math.round(min / 60) + " h fa" : Math.round(min / 1440) + " g fa";
+}
+function showPark() {
+  const d = park && last ? distKm(last, park) * 1000 : null;
+  $("parkRow").style.display = park ? "" : "none";
+  if (park) $("parkText").textContent = "🅿️ Parcheggio · " + (d != null ? fmtDist(d) + " · " : "") + agoText(park.t);
+  const want = !!park && styleOk && !(d != null && d < 30);   // vicino all'auto il segnaposto non serve
+  if (want && !parkMk) {
+    const el = document.createElement("div");
+    el.textContent = "P";
+    el.style.cssText = "width:22px;height:22px;border-radius:50%;background:#0a84ff;color:#fff;font:700 14px/22px system-ui;text-align:center;border:2px solid #fff";
+    parkMk = new maplibregl.Marker({ element: el });
+  }
+  if (want) parkMk.setLngLat([park.lon, park.lat]);
+  if (want && !parkOn) { parkMk.addTo(map); parkOn = true; }
+  if (!want && parkOn) { parkMk.remove(); parkOn = false; }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") savePark(); });
+addEventListener("pagehide", savePark);
+$("parkGo").onclick = () => startNav({ lat: park.lat, lon: park.lon, name: "Parcheggio", costing: "pedestrian" });   // ci si va a piedi
+$("parkForget").onclick = () => { park = null; localStorage.removeItem("park"); showPark(); };
+
 // ---------- Avvio ----------
 spUi(); updateLinks();
 initMap();
+map.on("style.load", showPark);
 applyPanels();
 applyMapType();
 $("startBtn").onclick = async () => {
