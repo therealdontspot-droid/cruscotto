@@ -431,6 +431,11 @@
     <div class="seg" id="segVoice" style="margin-top:6px">
       <button data-v="on">🔊 Voce</button><button data-v="off">🔇 Muto</button>
     </div>
+    <div class="toggles" id="avoidToggles" style="margin-top:6px">
+      <button data-a="highways"><i style="background:#0a84ff"></i>Evita autostrade</button>
+      <button data-a="tolls"><i style="background:#ff9f0a"></i>Evita pedaggi</button>
+      <button data-a="unpaved"><i style="background:#c08a4a"></i>Evita sterrati</button>
+    </div>
     <h2>Zoom in navigazione</h2>
     <div class="seg" id="segZoom">
       <button data-v="1.5">Vicinissimo</button><button data-v="0.75">Vicino</button><button data-v="0">Auto</button><button data-v="-1.25">Lontano</button>
@@ -748,7 +753,8 @@ function showWeather(w) {
 // ---------- Impostazioni (salvate sul telefono) ----------
 const ANDROID = /Android/i.test(navigator.userAgent);
 const cfg = Object.assign({ mapType: "vector", music: "apple", mode: "auto", voice: "on", tab: "nav",
-  detail: "roads", slots: ["speed", "music"], zoom: "0", poi: { fuel: true, bar: true, food: true, hotel: true, refs: true } },
+  detail: "roads", slots: ["speed", "music"], zoom: "0", poi: { fuel: true, bar: true, food: true, hotel: true, refs: true },
+  avoid: { highways: false, tolls: false, unpaved: false } },
   JSON.parse(localStorage.getItem("cfg") || "{}"));
 const saveCfg = () => localStorage.setItem("cfg", JSON.stringify(cfg));
 
@@ -1068,6 +1074,11 @@ function applyMapType() {
 seg("segMusic", "music", () => { spUi(); spRefresh(); });
 seg("segMode", "mode", () => { if (nav) navRoute(true); });
 seg("segVoice", "voice");
+$("avoidToggles").querySelectorAll("button").forEach(b => {
+  const paint = () => b.classList.toggle("on", !!cfg.avoid[b.dataset.a]);
+  b.onclick = () => { cfg.avoid[b.dataset.a] = !cfg.avoid[b.dataset.a]; saveCfg(); paint(); if (nav) navRoute(true); };
+  paint();
+});
 
 // ---------- Ricerca della destinazione (Photon, dati OpenStreetMap) ----------
 let searchTimer = null;
@@ -1153,6 +1164,18 @@ function stopNav() {
 }
 $("stopNav").onclick = () => { stopNav(); toggleMenu(false); };
 
+// Strade da evitare, come opzioni di Valhalla. 0 = evita il più possibile, ma se non c'è altra via le usa lo stesso.
+// "exclude_unpaved" (solo auto) invece è un divieto: se il percorso non si trova si riprova senza.
+function avoidOpts(strict) {
+  const a = cfg.avoid, o = {};
+  if (a.highways) o.use_highways = 0;
+  if (a.tolls) o.use_tolls = 0;
+  if (a.unpaved) { o.use_tracks = 0; if (cfg.mode === "motorcycle") o.use_trails = 0; else if (strict) o.exclude_unpaved = true; }
+  return { [cfg.mode]: o };
+}
+const valhalla = req => fetch("https://valhalla1.openstreetmap.de/route?json=" + encodeURIComponent(JSON.stringify(req)))
+  .then(async r => { const j = await r.json(); if (!r.ok || !j.trip) throw new Error(j.error || r.status); return j; });
+
 async function navRoute(force) {
   if (!nav || !last || nav.busy) return;
   if (!force && Date.now() - nav.routedAt < 10000) return;
@@ -1160,11 +1183,10 @@ async function navRoute(force) {
   const from = { lat: last.lat, lon: last.lon };
   if (last.kmh >= 10 && heading != null) { from.heading = Math.round(heading); from.heading_tolerance = 45; }
   const req = { locations: [from, { lat: nav.dest.lat, lon: nav.dest.lon }], costing: nav.dest.costing || cfg.mode,
-    language: "it-IT", units: "kilometers" };
+    language: "it-IT", units: "kilometers", costing_options: nav.dest.costing ? {} : avoidOpts(true) };   // a piedi niente "evita"
   try {
-    const r = await fetch("https://valhalla1.openstreetmap.de/route?json=" + encodeURIComponent(JSON.stringify(req)));
-    const j = await r.json();
-    if (!r.ok || !j.trip) throw new Error(j.error || r.status);
+    const strict = (req.costing_options[cfg.mode] || {}).exclude_unpaved;
+    const j = await valhalla(req).catch(e => { if (!strict) throw e; req.costing_options = avoidOpts(false); return valhalla(req); });
     if (!nav) return;
     const leg = j.trip.legs[0];
     nav.shape = decode6(leg.shape);
