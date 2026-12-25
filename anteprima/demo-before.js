@@ -113,6 +113,26 @@
       return json({ features: [[3, 3, t, "Milano"], [-3, 2, t + " 2", "Sesto San Giovanni"], [2, -3, "Via " + t, "Monza"]].map(([i, j, name, city]) =>
         ({ geometry: { coordinates: [C.lon + j * DLON + .0004, C.lat + i * DLAT + .0003] }, properties: { name, city, country: "Italia" } })) });
     }
+    if (url.includes("overpass-api.de")) {   // cerca lungo il percorso: i luoghi finti entro il raggio della linea richiesta
+      const q = decodeURIComponent(String(opt.body || "").replace(/^data=/, ""));
+      const cat = /fuel/.test(q) ? "fuel" : /restaurant/.test(q) ? "food" : /tourism/.test(q) ? "hotel" : "bar";
+      const [, r, nums] = q.match(/around:(\d+),([-\d.,]+)\)/) || [];
+      const ln = (nums || "").split(",").map(Number), line = [];
+      for (let k = 0; k + 1 < ln.length; k += 2) line.push([ln[k], ln[k + 1]]);
+      const near = p => line.some((a, k) => { const b = line[k + 1] || a, kx = Math.cos(a[0] * Math.PI / 180);
+        const dx = (b[1] - a[1]) * kx, dy = b[0] - a[0], len = dx * dx + dy * dy;
+        const t = len ? Math.max(0, Math.min(1, ((p.lon - a[1]) * kx * dx + (p.lat - a[0]) * dy) / len)) : 0;
+        return m([p.lat, p.lon], [a[0] + t * dy, a[1] + t * dx / kx]) <= +r; });
+      const tag = { fuel: ["amenity", "fuel"], bar: ["amenity", "bar"], food: ["amenity", "restaurant"], hotel: ["tourism", "hotel"] }[cat];
+      // sulla mappa finta ci sono solo benzinai e ristoranti: bar e hotel stanno negli isolati dispari, solo per questa ricerca
+      const more = [];
+      if (cat === "bar" || cat === "hotel") for (let i = -N; i < N; i++) for (let j = -N; j < N; j++)
+        if ((i + j + 8) % 2 && (i + 40) % 2 === (cat === "bar" ? 0 : 1))
+          more.push({ cat, name: NAMES[cat][(i * 3 + j + 40) % NAMES[cat].length], lat: C.lat + (i + .5) * DLAT + DLAT * .45, lon: C.lon + (j + .3) * DLON });
+      return json({ elements: pois.concat(more).filter(p => p.cat === cat && near(p)).map((p, k) => k % 2
+        ? { type: "way", id: 900 + k, center: { lat: p.lat, lon: p.lon }, tags: { [tag[0]]: tag[1], name: p.name } }
+        : { type: "node", id: 100 + k, lat: p.lat, lon: p.lon, tags: { [tag[0]]: tag[1], name: p.name, ...(cat === "fuel" ? { brand: p.name } : {}) } }) });
+    }
     if (url.includes("valhalla")) {
       const q = JSON.parse(decodeURIComponent(url.split("json=")[1]));
       return json(route(q.locations[0], q.locations[1]));
