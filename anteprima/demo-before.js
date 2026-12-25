@@ -87,6 +87,38 @@
     return { trip: { summary: { time: len / 13.9 }, legs: [{ shape: enc6(pts), maneuvers: man }] } };
   }
 
+  // percorsi alternativi (Valhalla "alternates"): scalette sulla griglia, un po' più lente del principale
+  function altTrip(from, to, corners, speed) {
+    const pts = [[from.lat, from.lon], ...corners.map(([i, j]) => node(i, j)), [to.lat, to.lon]].filter((p, k, a) => !k || m(a[k - 1], p) > 1);
+    const name = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 ? info(ROWS[Math.round((a[0] - C.lat) / DLAT)]).name : info(COLS[Math.round((a[1] - C.lon) / DLON)]).name;
+    const man = [{ type: 1, instruction: `Procedi su ${name(pts[0], pts[1] || pts[0])}.`, begin_shape_index: 0 }];
+    for (let k = 1; k < pts.length - 1; k++) {
+      const d1 = [pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]], d2 = [pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]];
+      const x = d1[1] * d2[0] - d1[0] * d2[1];
+      if (Math.abs(x) < 1e-12) continue;
+      const ins = `Svolta a ${x < 0 ? "destra" : "sinistra"} in ${name(pts[k], pts[k + 1])}.`;
+      man.push({ type: x < 0 ? 10 : 15, instruction: ins, verbal_pre_transition_instruction: ins, verbal_transition_alert_instruction: ins, begin_shape_index: k });
+    }
+    man.push({ type: 4, instruction: "Sei arrivato a destinazione.", verbal_pre_transition_instruction: "Sei arrivato a destinazione.", begin_shape_index: pts.length - 1 });
+    let len = 0; for (let k = 1; k < pts.length; k++) len += m(pts[k - 1], pts[k]);
+    return { trip: { summary: { time: len / speed }, legs: [{ shape: enc6(pts), maneuvers: man }] } };
+  }
+  function alternates(from, to, n, main) {
+    const [i0, j0] = snapNode(from.lat, from.lon), [i1, j1] = snapNode(to.lat, to.lon);
+    const onRow = Math.abs(from.lat - node(i0, 0)[0]) < Math.abs(from.lon - node(0, j0)[1]) * (DLAT / DLON);
+    const cl = v => Math.max(-N, Math.min(N, v)), out = [], seen = [main];
+    // a metà strada e oltre la destinazione, lungo la via su cui sei
+    const [a0, a1] = onRow ? [j0, j1] : [i0, i1], s = Math.sign(a1 - a0) || 1;
+    for (const [mid, speed] of [[a0 + Math.round((a1 - a0) / 2), 10.5], [cl(a1 + s), 13.2], [cl(a1 - 2 * s), 11]]) {
+      if (out.length >= n) break;
+      const c = onRow ? [[i0, mid], [i1, mid], [i1, j1]] : [[mid, j0], [mid, j1], [i1, j1]];
+      const t = altTrip(from, to, c, speed), key = t.trip.legs[0].shape;
+      if (seen.includes(key)) continue;
+      seen.push(key); out.push({ trip: t.trip });
+    }
+    return out;
+  }
+
   // ---- Spotify finto ----
   const cover = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#1db954"/><circle cx="5" cy="5" r="3" fill="#0b0d10"/></svg>');
   const TRACKS = [["Moto Perpetuo", "I Centauri"], ["Curva Parabolica", "Monza Band"], ["Passo dello Stelvio", "48 Tornanti"]];
@@ -131,7 +163,9 @@
     }
     if (url.includes("valhalla")) {
       const q = JSON.parse(decodeURIComponent(url.split("json=")[1]));
-      return json(route(q.locations[0], q.locations[1]));
+      const r = route(q.locations[0], q.locations[1]);
+      if (q.alternates) r.alternates = alternates(q.locations[0], q.locations[1], q.alternates, r.trip.legs[0].shape);
+      return json(r);
     }
     if (url.includes("accounts.spotify.com")) return json({ access_token: "demo", expires_in: 3600, refresh_token: "demo" });
     if (url.includes("api.spotify.com")) {
