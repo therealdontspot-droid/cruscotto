@@ -475,6 +475,20 @@
   .sgNum { flex: none; font-family: var(--num); font-size: 12px; font-weight: 700; letter-spacing: .5px; padding: 1px 6px;
     border-radius: 5px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.9); }
   .sgTxt { min-width: 0; font-family: var(--ui); font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* ---------- Cerca lungo il percorso ---------- */
+  .alongBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .alongBtns button { height: 42px; border: 0; border-radius: 999px; background: rgba(var(--fg),.06); color: var(--ink);
+    font: 600 15px var(--ui); display: flex; align-items: center; gap: 6px; padding: 0 12px 0 5px; box-shadow: inset 0 0 0 1px var(--edge); }
+  .alongBtns i { width: 30px !important; height: 30px !important; font-size: 15px !important; }
+  .alongBtns button.on { background: color-mix(in srgb, var(--acc) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--acc); }
+  #along i, #alongRes i { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-style: normal; font-size: 16px; flex: none; }
+  #alongRes { margin: 6px 0 4px; }
+  #alongRes button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; background: none;
+    color: var(--ink); padding: 8px 6px; border-radius: 18px; font: 600 16px var(--ui); }
+  #alongRes button:active { background: rgba(var(--fg),.06); }
+  #alongRes button > span { min-width: 0; }
+  #alongRes small { display: block; color: var(--dim); font: 500 13px var(--ui); margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -589,6 +603,11 @@
   </section>
 
   <section data-tab="nav">
+    <div id="along" hidden>
+      <h2 style="margin-top:4px">Lungo il percorso</h2>
+      <div class="alongBtns" id="alongBtns"></div>
+      <div id="alongRes"></div>
+    </div>
     <div class="places" id="parkRow" style="display:none;flex-wrap:nowrap;align-items:center"><span id="parkText" style="flex:1"></span><button id="parkGo">Portami lì</button><button class="edit" id="parkForget" aria-label="Dimentica il parcheggio">✕</button></div>
     <div class="places" id="places"></div>
     <input id="dest" type="search" placeholder="Dove vai?" autocomplete="off" enterkeyhint="search">
@@ -1263,6 +1282,7 @@ function toggleMenu(open) {
   open = open ?? !$("menu").classList.contains("open");
   $("menu").classList.toggle("open", open); $("dot").classList.toggle("open", open);
   if (!open) { $("dest").blur(); pendingSave = null; $("saveHint").hidden = true; }
+  if (open) alongUi();
 }
 $("dot").onclick = () => toggleMenu();
 $("app").addEventListener("click", () => toggleMenu(false));
@@ -1853,6 +1873,105 @@ function drawSign(m, prev) {
   const html = `<div class="sgBox ${green ? "sgA" : "sgS"}">${top ? `<span class="sgNum">${escHtml(top)}</span>` : ""}` +
     `<span class="sgTxt">${escHtml(main || "Uscita")}</span></div>`;
   if (el.innerHTML !== html) el.innerHTML = html;
+}
+
+// ---------- Cerca lungo il percorso (Overpass API, dati OpenStreetMap) ----------
+// Un tocco = una richiesta: i luoghi entro 1 km dai prossimi 40 km di percorso, ordinati per distanza lungo la strada.
+const ALONG = { fuel: ["Benzinai", "Benzinaio", '["amenity"="fuel"]'], bar: ["Bar", "Bar", '["amenity"~"^(bar|pub|cafe|biergarten)$"]'],
+  food: ["Ristoranti", "Ristorante", '["amenity"~"^(restaurant|fast_food|food_court)$"]'],
+  hotel: ["Hotel", "Hotel", '["tourism"~"^(hotel|motel|hostel|guest_house)$"]'] };
+const ALONG_KM = 40, ALONG_M = 1000, ALONG_MAX = 300;
+let alongBusy = false;
+for (const [k, [label]] of Object.entries(ALONG)) {
+  const b = document.createElement("button"); b.dataset.k = k;
+  b.innerHTML = `<i style="background:${POI[k].color}">${POI[k].icon}</i>${label}`;
+  b.onclick = () => alongSearch(k, b);
+  $("alongBtns").appendChild(b);
+}
+// La riga compare solo in navigazione; a ogni apertura del menu l'elenco riparte vuoto (la posizione è cambiata)
+function alongUi() {
+  $("along").hidden = !nav;
+  if (alongBusy) return;
+  $("alongRes").innerHTML = "";
+  for (const b of $("alongBtns").children) b.classList.remove("on");
+}
+const alongNote = t => { $("alongRes").innerHTML = '<p class="menuNote"></p>'; $("alongRes").firstChild.textContent = t; };
+
+// Douglas-Peucker: tiene solo i punti che servono per restare entro tol metri dal percorso vero
+function simplify(pts, tol) {
+  const kx = Math.cos(pts[0][0] * Math.PI / 180) * 111320, ky = 110540;
+  const xy = pts.map(p => [p[1] * kx, p[0] * ky]), keep = new Uint8Array(pts.length), st = [[0, pts.length - 1]];
+  keep[0] = keep[pts.length - 1] = 1;
+  while (st.length) {
+    const [a, b] = st.pop(); let best = 0, k = -1;
+    const [ax, ay] = xy[a], dx = xy[b][0] - ax, dy = xy[b][1] - ay, len = dx * dx + dy * dy;
+    for (let i = a + 1; i < b; i++) {
+      const t = len ? Math.max(0, Math.min(1, ((xy[i][0] - ax) * dx + (xy[i][1] - ay) * dy) / len)) : 0;
+      const d = Math.hypot(xy[i][0] - ax - t * dx, xy[i][1] - ay - t * dy);
+      if (d > best) { best = d; k = i; }
+    }
+    if (best > tol) { keep[k] = 1; st.push([a, k], [k, b]); }
+  }
+  return pts.filter((p, i) => keep[i]);
+}
+
+// Dove cade un luogo sul percorso: distanza dalla strada e metri dall'inizio del percorso
+function alongProj(p, from, to) {
+  const s = nav.shape, kx = Math.cos(p.lat * Math.PI / 180); let best = { d: Infinity, along: 0 };
+  for (let i = from; i < to; i++) {
+    const ax = s[i][1] * kx, ay = s[i][0], dx = s[i + 1][1] * kx - ax, dy = s[i + 1][0] - ay, len = dx * dx + dy * dy;
+    const t = len ? Math.max(0, Math.min(1, ((p.lon * kx - ax) * dx + (p.lat - ay) * dy) / len)) : 0;
+    const d = mDist([p.lat, p.lon], [ay + t * dy, (ax + t * dx) / kx]);
+    if (d < best.d) best = { d, along: nav.cum[i] + t * (nav.cum[i + 1] - nav.cum[i]) };
+  }
+  return best;
+}
+
+async function alongSearch(k, btn) {
+  if (alongBusy) return;
+  if (!nav || !nav.shape.length || !last) return alongNote("Aspetto il percorso…");
+  for (const b of $("alongBtns").children) b.classList.toggle("on", b === btn);
+  const sn = snap(last), s = nav.shape;
+  let end = sn.i + 1;
+  while (end < s.length - 1 && nav.cum[end] < sn.along + ALONG_KM * 1000) end++;
+  // pochi punti: il percorso semplificato resta entro 100 m da quello vero (meno di 120 punti)
+  let tol = 100, line = simplify(s.slice(sn.i, end + 1), tol);
+  while (line.length > 120) line = simplify(line, tol *= 2);
+  const around = line.map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(",");
+  const q = `[out:json][timeout:25];nwr${ALONG[k][2]}(around:${ALONG_M},${around});out center ${ALONG_MAX};`;
+  alongBusy = true; alongNote("Cerco " + ALONG[k][0].toLowerCase() + " lungo il percorso…");
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const r = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", signal: ctl.signal,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
+    if (r.status === 429 || r.status === 504) throw new Error("busy");
+    if (!r.ok) throw new Error(r.status);
+    const els = (await r.json()).elements || [];
+    if (!nav) return;
+    const list = [];
+    for (const e of els) {
+      const lat = e.lat ?? (e.center && e.center.lat), lon = e.lon ?? (e.center && e.center.lon);
+      if (lat == null) continue;
+      const pr = alongProj({ lat, lon }, sn.i, end), ahead = pr.along - sn.along;
+      if (ahead < 20 || pr.d > ALONG_M) continue;   // dietro di te o troppo lontano dalla strada
+      const t = e.tags || {};
+      list.push({ lat, lon, ahead, off: pr.d, name: t.name || t.brand || t.operator || ALONG[k][1], brand: t.name && t.brand !== t.name ? t.brand : "" });
+    }
+    list.sort((a, b) => a.ahead - b.ahead);
+    $("alongRes").innerHTML = "";
+    for (const it of list.slice(0, 25)) {
+      const b = document.createElement("button");
+      b.innerHTML = `<i style="background:${POI[k].color}">${POI[k].icon}</i><span><span></span><small></small></span>`;
+      b.querySelector("span span").textContent = it.name;
+      b.querySelector("small").textContent = ["tra " + fmtDist(it.ahead), it.off < 60 ? "sulla strada" : "a " + fmtDist(it.off) + " dalla strada", it.brand].filter(Boolean).join(" · ");
+      b.onclick = () => startNav({ lat: it.lat, lon: it.lon, name: it.name });
+      $("alongRes").appendChild(b);
+    }
+    if (!list.length) alongNote(`Nessun risultato entro 1 km dai prossimi ${Math.round(Math.min(ALONG_KM * 1000, nav.total - sn.along) / 1000) || 1} km.`);
+    else if (els.length >= ALONG_MAX) $("alongRes").insertAdjacentHTML("beforeend", '<p class="menuNote">Molti risultati: l\'elenco può essere incompleto.</p>');
+  } catch (e) {
+    alongNote(e.message === "busy" ? "Il servizio di ricerca è occupato: riprova tra un minuto." : "Ricerca non disponibile: controlla la connessione.");
+  } finally { clearTimeout(timer); alongBusy = false; }
 }
 
 // ---------- Dove ho parcheggiato ----------
