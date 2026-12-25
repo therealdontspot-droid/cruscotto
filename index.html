@@ -489,6 +489,45 @@
   #alongRes button:active { background: rgba(var(--fg),.06); }
   #alongRes button > span { min-width: 0; }
   #alongRes small { display: block; color: var(--dim); font: 500 13px var(--ui); margin-top: 2px; }
+
+  /* ---------- Modalità guanti / moto: tasti da almeno 64 px, testi grandi, meno scritte ---------- */
+  html.gloves #dot { width: 64px; height: 64px; top: calc(14px + var(--st)); right: calc(14px + var(--sr)); }
+  html.gloves #dot::before { width: 18px; height: 18px; }
+  html.gloves #dot::after, html.gloves #dot.open::before { width: 24px; height: 3px; }
+  html.gloves #dot.open::before { height: 3px; }
+  /* spazio per il pallino più grande nei riquadri in alto a destra */
+  html.gloves .navTop, html.gloves .nbTop, html.gloves .nbIdleTitle, html.gloves .wxHead { padding-right: 56px; }
+  /* tasti sulla mappa */
+  html.gloves .mapBtn { height: 64px; padding: 0 26px; font-size: 20px; }
+  html.gloves #zoomBtns { gap: 10px; }
+  html.gloves #zoomBtns button { width: 64px; height: 64px; font-size: 32px; }
+  /* tasti della musica */
+  html.gloves .mBtn, html.gloves .ctlRow .mBtn { height: 64px; }
+  html.gloves #spPlay { height: 68px !important; }
+  html.gloves .mBtn svg { width: 32px; height: 32px; }
+  html.gloves #musicOpen svg { width: 48px; height: 48px; }
+  /* testi principali */
+  html.gloves #speed { font-size: min(18.5vh, 12vw); }
+  html.gloves #drive.nav #speed { font-size: min(15vh, 10vw); }
+  html.gloves #manDist, html.gloves .nbDist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.gloves #manDist { font-size: min(40px, 9.5vh); }
+  html.gloves #manIcon { width: 56px; height: 56px; }
+  html.gloves .nbDist { font-size: min(54px, 12vh); }
+  html.gloves .nbIcon { width: 56px; height: 56px; }
+  html.gloves .facts > div, html.gloves #eta, html.gloves .nbEta { font-size: 20px; }
+  /* via le scritte secondarie */
+  html.gloves #date, html.gloves #music #musicHint, html.gloves #zoomLbl, html.gloves .unit, html.gloves #wxFeel { display: none !important; }
+  html.gloves #manText, html.gloves .nbText { -webkit-line-clamp: 1; font-size: 17px; }
+  /* menu: tasti e segmenti più alti */
+  html.gloves #tabs { margin-right: 74px; }
+  html.gloves #tabs button { height: 56px; }
+  html.gloves .seg button { height: 56px; font-size: 16px; }
+  html.gloves .toggles button, html.gloves .menuBtn, html.gloves #dest { height: 60px; font-size: 17px; }
+  html.gloves .places button { height: 56px; font-size: 16px; padding: 0 20px; }
+  html.gloves #parkForget { width: 60px; }
+  html.gloves .swatches button { width: 52px; height: 52px; }
+  html.gloves #results button { padding: 16px 6px; font-size: 18px; }
+  #gloveToggle { grid-template-columns: 1fr; }
 </style>
 </head>
 <body>
@@ -656,6 +695,9 @@
     </div>
     <p class="menuNote" id="bkMsg">Il codice contiene impostazioni, luoghi salvati, parcheggio e Client ID di Spotify (non l'accesso a Spotify). Incollalo nella web app sulla Home, in Safari o su un altro telefono.</p>
     <button class="suAgain" id="suAgain">↺ Rifai la configurazione</button>
+    <h2>Guida</h2>
+    <div class="toggles" id="gloveToggle"><button id="gloveBtn"><i style="background:var(--acc)"></i>🧤 Modalità guanti</button></div>
+    <p class="menuNote">Tasti grandi e meno scritte, per usarlo sul manubrio con i guanti.</p>
   </section>
 
   <section data-tab="music">
@@ -1430,6 +1472,13 @@ $("avoidToggles").querySelectorAll("button").forEach(b => {
   b.onclick = () => { cfg.avoid[b.dataset.a] = !cfg.avoid[b.dataset.a]; saveCfg(); paint(); if (nav) navRoute(true); };
   paint();
 });
+// Modalità guanti / moto: la classe sull'<html> ingrandisce tasti e testi (vale anche per menu e pallino)
+function applyGloves() {
+  document.documentElement.classList.toggle("gloves", !!cfg.gloves);
+  $("gloveBtn").classList.toggle("on", !!cfg.gloves);
+}
+$("gloveBtn").onclick = () => { cfg.gloves = !cfg.gloves; saveCfg(); applyGloves(); };
+applyGloves();
 
 // ---------- Ricerca della destinazione (Photon, dati OpenStreetMap) ----------
 let searchTimer = null;
