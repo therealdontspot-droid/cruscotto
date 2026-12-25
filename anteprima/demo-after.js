@@ -42,9 +42,6 @@
   };
   $("spConnect2").onclick = window.spLogin;
 
-  // Testo di avvio
-  document.querySelector("#start p").textContent =
-    "Anteprima con dati simulati: un'auto finta gira su una mappa di prova. Premi Avvia, poi prova il menu col pallino in alto a destra.";
 
   // Il cruscotto è fatto per un telefono in orizzontale: qui lo mostro sempre così, rimpicciolito se serve
   const W = 932, H = 430, st = document.createElement("style");
@@ -55,7 +52,7 @@
     #stage #app,#stage .overlay,#stage #menu,#stage #dot{position:absolute}`;
   document.head.appendChild(st);
   const stage = document.createElement("div"); stage.id = "stage";
-  for (const id of ["app", "dot", "menu", "start"]) stage.appendChild($(id));
+  for (const id of ["app", "dot", "menu"]) stage.appendChild($(id));
   document.body.appendChild(stage);
   const fit = () => {
     const s = Math.min(innerWidth / W, innerHeight / H, 1.6);
