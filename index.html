@@ -318,6 +318,7 @@
   /* animazioni brevi quando cambiano i riquadri */
   .panel { transition: opacity .25s; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  #eta, .nbEta { cursor: pointer; }
 </style>
 </head>
 <body>
@@ -1207,7 +1208,7 @@ function navUpdate(p) {
   const left = nav.total - sn.along;
   if (left < 30) {
     $("manDist").textContent = "Arrivato"; $("manText").textContent = nav.dest.name; drawManeuver({ type: 4 });
-    $("etaTime").textContent = "Arrivo " + new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }); $("etaLeft").textContent = "0 m";
+    showEta(0); $("etaLeft").textContent = "0 m";
     if (!nav.said.end) { nav.said.end = 1; localStorage.removeItem("navDest"); speak("Sei arrivato a destinazione"); setTimeout(() => nav && nav.said.end && stopNav(), 15000); }
     return;
   }
@@ -1218,8 +1219,7 @@ function navUpdate(p) {
   $("manDist").textContent = fmtDist(d);
   $("manText").textContent = m.instruction || "";
   drawManeuver(m);
-  const eta = new Date(Date.now() + nav.time * 1000 * (left / nav.total));
-  $("etaTime").textContent = "Arrivo " + eta.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+  showEta(nav.time * (left / nav.total));
   $("etaLeft").textContent = fmtDist(left);
 
   // voce: avviso in anticipo e poi subito prima della manovra
@@ -1227,6 +1227,19 @@ function navUpdate(p) {
   if (d < early && d > late * 1.5 && !nav.said[k + "a"]) { nav.said[k + "a"] = 1; speak("Tra " + fmtDist(d).replace(" m", " metri").replace(" km", " chilometri") + ", " + (m.verbal_transition_alert_instruction || m.instruction)); }
   if (d < late && !nav.said[k + "b"]) { nav.said[k + "b"] = 1; speak(m.verbal_pre_transition_instruction || m.instruction); }
 }
+
+// Riga in basso: ora di arrivo o tempo rimanente (si alterna toccandola, la scelta resta salvata)
+function showEta(sec) {
+  nav.sec = sec;
+  const m = Math.round(sec / 60);
+  $("etaTime").textContent = cfg.eta === "rimanente"
+    ? (m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min")
+    : "Arrivo " + new Date(Date.now() + sec * 1000).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+}
+document.querySelectorAll("#eta, .nbEta").forEach(el => el.addEventListener("click", () => {
+  cfg.eta = cfg.eta === "rimanente" ? "arrivo" : "rimanente"; saveCfg();
+  if (nav && nav.sec != null) showEta(nav.sec);
+}));
 
 // Icona della manovra: freccia ruotata secondo il tipo Valhalla
 const TURN = { 9: 45, 10: 90, 11: 135, 12: 180, 13: -180, 14: -135, 15: -90, 16: -45, 18: 45, 19: -45, 20: 45, 21: -45, 23: 30, 24: -30, 37: 30, 38: -30 };
