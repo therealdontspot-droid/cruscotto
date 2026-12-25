@@ -681,6 +681,7 @@
     border: solid var(--onacc); border-width: 0 3px 3px 0; transform: rotate(45deg); }
   .scrWide { grid-column: 1 / -1; }
   .screen [hidden] { display: none !important; }
+  #menu[hidden] { display: none !important; }
   /* comandi spostati dal vecchio menu: occupano tutta la larghezza e diventano più grandi */
   .scrWide { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
   .scrWide:empty { display: none; }
@@ -2987,7 +2988,9 @@ const plural = (n, a, b) => n + " " + (n === 1 ? a : b);
   scrRow(sy, "↺ Rifai la configurazione", null, () => { toggleMenu(false); suOpen(); });
   $("suAgain").hidden = true;
 })();
-$("menu").remove();   // tutto quello che conteneva ora sta nelle schermate
+// Il vecchio menu resta nella pagina, nascosto: i comandi non spostati (selettori dei riquadri, zoom, guanti...)
+// restano lì e il codice li ritrova per id. Toglierlo rompeva i tocchi di quelle scelte.
+$("menu").hidden = true;
 </script>
 </body>
 </html>
