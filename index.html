@@ -1121,12 +1121,26 @@ function drawManeuver(m) {
   const g = $("manShape"), c = "#0a84ff";
   if (!m) { g.innerHTML = `<circle cx="24" cy="24" r="8" fill="${c}" opacity=".4"/>`; return; }
   if ([4, 5, 6].includes(m.type)) { g.innerHTML = `<path d="M24 44s-13-14-13-23a13 13 0 0 1 26 0c0 9-13 23-13 23z" fill="${c}"/><circle cx="24" cy="21" r="5" fill="#15181d"/>`; return; }
-  if (m.type === 26 || m.type === 27) {
-    g.innerHTML = `<circle cx="24" cy="27" r="9" fill="none" stroke="${c}" stroke-width="5"/><path d="M24 18V4M16 11l8-8 8 8" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-    return;
-  }
+  if (m.type === 26 || m.type === 27) { g.innerHTML = roundaboutSvg(m, c); return; }
   const a = TURN[m.type] || 0;
   g.innerHTML = `<g transform="rotate(${a} 24 30)"><path d="M24 44V12M13 22l11-11 11 11" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+}
+
+// Rotatoria (senso antiorario): si entra dal basso, arco percorso fino all'uscita, freccia d'uscita e numero dell'uscita al centro.
+// Direzione d'uscita = bearing_after della manovra 27 (uscita) meno bearing_before della 26 (ingresso); senza dati, dritto.
+function roundaboutSvg(m, c) {
+  const i = nav && nav.man ? nav.man.indexOf(m) : -1;
+  const ent = m.type === 26 ? m : i > 0 && nav.man[i - 1].type === 26 ? nav.man[i - 1] : m;
+  const ext = m.type === 27 ? m : i >= 0 && nav.man[i + 1] && nav.man[i + 1].type === 27 ? nav.man[i + 1] : null;
+  let a = 0;
+  if (ext && ent.bearing_before != null && ext.bearing_after != null) a = (ext.bearing_after - ent.bearing_before + 540) % 360 - 180;
+  a = Math.max(-170, Math.min(170, a));   // angolo d'uscita, orario da "dritto"
+  const r = 12, pt = t => (24 + r * Math.sin(t * Math.PI / 180)).toFixed(1) + " " + (22 - r * Math.cos(t * Math.PI / 180)).toFixed(1);
+  const n = m.roundabout_exit_count;
+  return `<circle cx="24" cy="22" r="${r}" fill="none" stroke="${c}" stroke-width="3" opacity=".3"/>` +
+    `<path d="M24 47V34A${r} ${r} 0 ${180 - a > 180 ? 1 : 0} 0 ${pt(a)}" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+    `<g transform="rotate(${a} 24 22)"><path d="M24 10V2M19 7l5-5 5 5" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>` +
+    (n ? `<text x="24" y="22" dy=".36em" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" font-family="-apple-system,system-ui,sans-serif">${n}</text>` : "");
 }
 
 // ---------- Avvio ----------
