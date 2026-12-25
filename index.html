@@ -349,6 +349,130 @@
   #spMsg { background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 999px;
     box-shadow: inset 0 0 0 1px var(--edge), 0 8px 24px rgba(0,0,0,.4); font: 600 15px var(--ui); }
   .parkPin { box-shadow: 0 4px 12px rgba(0,0,0,.45); font-family: var(--num) !important; }
+
+  /* ================= Full Focus ================= */
+  /* Schermata di guida a tutto schermo: solo la mappa in terza persona e l'essenziale sopra */
+  html.focus #app { grid-template-columns: 1fr; grid-template-rows: 1fr; padding: 0; gap: 0; }
+  html.focus #app > .panel:not(#mapPanel) { display: none !important; }
+  html.focus #mapPanel { grid-row: 1 !important; grid-column: 1 !important; border-radius: 0; box-shadow: none; }
+  html.focus #mapPanel::after, html.focus #dot, html.focus #menu, html.focus #zoomBtns { display: none !important; }
+  html.focus #recenter { left: auto; right: calc(16px + var(--sr)); bottom: calc(40px + var(--sb)); }
+  #fx { display: none; position: absolute; inset: 0; z-index: 700; pointer-events: none; --fxs: 1; color: var(--ink); }
+  #fx[data-size="big"] { --fxs: 1.2; } #fx[data-size="huge"] { --fxs: 1.42; }
+  html.focus #fx { display: block; }
+  #fx [hidden] { display: none !important; }
+  #fxMan, #fxSpeedBox, #fxLean, #fxClock, #fxMusic, #fxExit, #fxLanes:not(:empty) {
+    background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+    box-shadow: inset 0 0 0 1px var(--edge), 0 8px 26px rgba(0,0,0,.28); }
+  /* indicazione: freccia grande + distanza; si ingrandisce sotto i 200 m e pulsa quando cambia */
+  #fxTop { position: absolute; top: calc(14px + var(--st)); left: 50%; transform: translateX(-50%);
+    transform-origin: 50% 0; transition: transform .45s cubic-bezier(.2,.9,.3,1.2);
+    display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  #fxTop.near { transform: translateX(-50%) scale(1.22); }
+  #fxMan { display: flex; align-items: center; gap: 14px; border-radius: 30px; padding: 9px 24px 9px 9px; }
+  #fxMan svg { width: calc(72px * var(--fxs)); height: calc(72px * var(--fxs)); flex: none; padding: 7px;
+    border-radius: calc(22px * var(--fxs)); background: var(--acc); }
+  #fxShape [stroke]:not([stroke="none"]) { stroke: var(--onacc); }
+  #fxShape [fill]:not([fill="none"]) { fill: var(--onacc); }
+  #fxShape [fill="#15181d"] { fill: var(--acc); }
+  #fxShape text { fill: var(--onacc) !important; }
+  #fxTop.near #fxMan { box-shadow: inset 0 0 0 2px var(--acc), 0 10px 30px rgba(0,0,0,.3); }
+  #fxDist { font: italic 700 calc(56px * var(--fxs))/1 var(--num); letter-spacing: .3px; white-space: nowrap; }
+  #fxStreet { font: 600 15px var(--ui); color: var(--dim); max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  #fxStreet:empty { display: none; }
+  #fxMan.fxNew { animation: fxPulse .9s cubic-bezier(.2,.9,.3,1); }
+  @keyframes fxPulse { 0% { transform: scale(.9); } 35% { transform: scale(1.1);
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--acc) 35%, transparent), 0 8px 26px rgba(0,0,0,.28); } 100% { transform: scale(1); } }
+  #fxLanes { display: flex; gap: 4px; border-radius: 999px; padding: 6px 12px; transform: scale(var(--fxs)); transform-origin: 50% 0; }
+  #fxLanes:empty { display: none; }
+  /* velocità in basso a sinistra, limite accanto */
+  #fxBottom { position: absolute; left: calc(16px + var(--sl)); bottom: calc(16px + var(--sb));
+    display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .fxRow { display: flex; align-items: flex-end; gap: 10px; }
+  #fxSpeedBox { border-radius: 30px; padding: 4px 22px 10px 18px; display: flex; flex-direction: column; align-items: center; }
+  #fxSpeed { font: italic 700 calc(104px * var(--fxs))/.92 var(--num); letter-spacing: -2px; padding-right: .06em;
+    font-variant-numeric: tabular-nums; min-width: 1.4em; text-align: center; transition: color .3s; }
+  #fxSpeed.over { color: #ff453a; }
+  .fxUnit { font: 600 12px var(--ui); letter-spacing: 1.6px; text-transform: uppercase; color: var(--dim); }
+  #fxLimit { width: calc(66px * var(--fxs)); height: calc(66px * var(--fxs)); border-radius: 50%; background: #fff; color: #11151c;
+    border: calc(7px * var(--fxs)) solid #e5262b; display: flex; align-items: center; justify-content: center;
+    font: 700 calc(29px * var(--fxs))/1 var(--num); box-shadow: 0 6px 18px rgba(0,0,0,.3); margin-bottom: 4px; }
+  #fxLimit:empty { display: none; }
+  #fxLean { border-radius: 999px; padding: 5px 14px; font: italic 700 calc(22px * var(--fxs))/1.1 var(--num); letter-spacing: .4px; }
+  #fxLean i { font-style: normal; color: var(--acc); }
+  #fxClock { position: absolute; top: calc(18px + var(--st)); left: calc(16px + var(--sl)); border-radius: 999px;
+    padding: 6px 16px; font: 700 calc(24px * var(--fxs))/1 var(--num); letter-spacing: .5px; }
+  #fxClock:empty { display: none; }
+  #fxMusic { position: absolute; left: 50%; bottom: calc(16px + var(--sb)); transform: translateX(-50%);
+    display: flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 5px 5px 18px; max-width: 42%;
+    font: 600 15px var(--ui); pointer-events: auto; }
+  #fxSong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #fxMusic button { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 0; background: rgba(var(--fg),.08);
+    display: flex; align-items: center; justify-content: center; padding: 0; }
+  #fxMusic svg { width: 18px; height: 18px; fill: var(--ink); }
+  #fxPlay { background: var(--acc) !important; } #fxPlay svg { fill: var(--onacc); }
+  /* uscita discreta: si tiene premuto ~0,6 s, l'anello si riempie */
+  #fxExit { position: absolute; top: calc(16px + var(--st)); right: calc(16px + var(--sr)); pointer-events: auto;
+    height: 40px; border: 0; border-radius: 999px; padding: 0 14px 0 4px; display: flex; align-items: center; gap: 4px;
+    color: var(--dim); font: 600 14px var(--ui); letter-spacing: .3px; touch-action: none; }
+  #fxExit svg { width: 32px; height: 32px; transform: rotate(-90deg); }
+  #fxExit circle { fill: none; stroke-width: 3; }
+  .fxRingBg { stroke: rgba(var(--fg),.12); }
+  .fxRing { stroke: var(--acc); stroke-dasharray: 94.3; stroke-dashoffset: 94.3; stroke-linecap: round; }
+  #fxExit.hold .fxRing { stroke-dashoffset: 0; transition: stroke-dashoffset .6s linear; }
+  #fxExit path { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; transform: rotate(90deg); transform-origin: 18px 18px; }
+  #fxExit::after { content: "Tieni premuto"; position: absolute; top: 48px; right: 0; white-space: nowrap; padding: 6px 12px;
+    border-radius: 999px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink);
+    opacity: 0; transform: translateY(-4px); transition: opacity .2s, transform .2s; pointer-events: none; }
+  #fxExit.tip::after { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { #fxMan.fxNew { animation: none; } }
+  /* ingresso nel menu (una riga in cima a "Naviga") */
+  .focusRow { display: flex; gap: 6px; margin-bottom: 12px; }
+  .focusRow .menuBtn { margin-top: 0; }
+  #focusGo { flex: 1; background: var(--acc); color: var(--onacc); font-size: 17px; }
+  #focusSet { width: 52px; flex: none; font-size: 20px; padding: 0; }
+
+  /* Schermate a tutto schermo (impostazioni da fermo): .screen dentro #screens, vedi openScreen() */
+  #screens { position: fixed; inset: 0; z-index: 980; pointer-events: none; overflow: hidden; }
+  .screen { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; visibility: hidden;
+    transform: translateX(100%); transition: transform .34s cubic-bezier(.2,.9,.3,1), visibility 0s .34s; }
+  .screen.open { transform: none; visibility: visible; pointer-events: auto; transition: transform .34s cubic-bezier(.2,.9,.3,1); }
+  .scrHead { display: flex; align-items: center; gap: 16px; flex: none;
+    padding: calc(14px + var(--st)) calc(24px + var(--sr)) 10px calc(16px + var(--sl)); }
+  .scrHead h1 { font: 700 28px var(--ui); letter-spacing: .2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scrBack { height: 48px; border: 0; border-radius: 999px; padding: 0 20px 0 14px; flex: none;
+    background: rgba(var(--fg),.06); box-shadow: inset 0 0 0 1px var(--edge); color: var(--acc); font: 600 18px var(--ui); }
+  .scrBody { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 10px; align-content: start; padding: 6px calc(24px + var(--sr)) calc(24px + var(--sb)) calc(24px + var(--sl)); }
+  .scrItem { min-height: 72px; border: 0; border-radius: 24px; background: rgba(var(--fg),.06); box-shadow: inset 0 0 0 1px var(--edge);
+    color: var(--ink); font: 600 19px var(--ui); display: flex; align-items: center; gap: 12px; padding: 10px 20px 10px 22px; text-align: left; }
+  .scrLabel { flex: 1; min-width: 0; }
+  .scrLabel small { display: block; font: 500 14px var(--ui); color: var(--dim); margin-top: 3px; }
+  .scrVal { color: var(--acc); font: 600 17px var(--ui); white-space: nowrap; }
+  .scrItem > i { font-style: normal; font-size: 28px; color: var(--dim); line-height: 1; margin-top: -3px; }
+  .scrSw { width: 54px; height: 32px; border-radius: 999px; background: rgba(var(--fg),.14); position: relative; flex: none; transition: background .2s; }
+  .scrSw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .2s cubic-bezier(.2,.9,.3,1.2); }
+  .scrItem.on .scrSw { background: var(--acc); } .scrItem.on .scrSw::after { transform: translateX(22px); }
+  .scrPick .scrSw { width: 30px; height: 30px; background: none; box-shadow: inset 0 0 0 2px rgba(var(--fg),.25); }
+  .scrPick .scrSw::after { display: none; }
+  .scrPick.on { background: color-mix(in srgb, var(--acc) 13%, transparent); box-shadow: inset 0 0 0 2px var(--acc); }
+  .scrPick.on .scrSw { background: var(--acc); box-shadow: none; }
+  .scrPick.on .scrSw::before { content: ""; position: absolute; left: 10px; top: 6px; width: 7px; height: 13px;
+    border: solid var(--onacc); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+  .scrWide { grid-column: 1 / -1; }
+  .screen [hidden] { display: none !important; }
+  .scrMain { justify-content: center; background: var(--acc); color: var(--onacc); box-shadow: none; font-size: 21px; min-height: 76px; }
+  .scrNote { grid-column: 1 / -1; font: 500 14px/1.4 var(--ui); color: var(--dim); padding: 2px 6px; }
+  /* riepilogo del giro */
+  .rideGrid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .rideStat { background: rgba(var(--fg),.05); box-shadow: inset 0 0 0 1px var(--edge); border-radius: 24px; padding: 10px 18px 12px; }
+  .rideStat b { display: block; font: italic 700 50px/1 var(--num); letter-spacing: -.5px; }
+  .rideStat b em { font: 600 15px var(--ui); font-style: normal; color: var(--dim); margin-left: 4px; letter-spacing: 0; }
+  .rideStat small { font: 600 12px var(--ui); letter-spacing: 1.3px; text-transform: uppercase; color: var(--dim); }
+  .rideStat.acc b { color: var(--acc); }
+  .rideBtns { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rideBtns .scrItem { justify-content: center; }
 </style>
 </head>
 <body>
@@ -359,6 +483,13 @@
     <iframe id="waze" title="Mappa live di Waze" allow="geolocation"></iframe>
     <button class="mapBtn" id="recenter">◎ Centra</button>
     <div id="zoomBtns"><button data-z="0.5" aria-label="Avvicina">＋</button><span id="zoomLbl">Auto</span><button data-z="-0.5" aria-label="Allontana">－</button></div>
+    <div id="fx">
+      <div id="fxClock"></div>
+      <div id="fxTop"><div id="fxMan"><svg viewBox="0 0 48 48"><g id="fxShape"></g></svg><div class="fxTxt"><div id="fxDist">--</div><div id="fxStreet"></div></div></div><div id="fxLanes"></div></div>
+      <div id="fxBottom"><div id="fxLean"></div><div class="fxRow"><div id="fxSpeedBox"><span id="fxSpeed">--</span><span class="fxUnit">km/h</span></div><div id="fxLimit"></div></div></div>
+      <div id="fxMusic"><span id="fxSong"></span><button id="fxPlay" aria-label="Play o pausa"><svg viewBox="0 0 24 24"><path id="fxPlayIcon" d="M7 4v16l13-8z"/></svg></button><button id="fxNext" aria-label="Brano successivo"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div>
+      <button id="fxExit" aria-label="Tieni premuto per uscire dalla Full Focus"><svg viewBox="0 0 36 36"><circle class="fxRingBg" cx="18" cy="18" r="15"/><circle class="fxRing" cx="18" cy="18" r="15"/><path d="M13 13l10 10M23 13L13 23"/></svg><span>Focus</span></button>
+    </div>
   </div>
 
   <div class="panel" id="drive">
@@ -458,6 +589,7 @@
   </section>
 
   <section data-tab="nav">
+    <div class="focusRow"><button class="menuBtn" id="focusGo">🎯 Full Focus</button><button class="menuBtn" id="focusSet" aria-label="Impostazioni Full Focus">⚙︎</button></div>
     <div class="places" id="parkRow" style="display:none;flex-wrap:nowrap;align-items:center"><span id="parkText" style="flex:1"></span><button id="parkGo">Portami lì</button><button class="edit" id="parkForget" aria-label="Dimentica il parcheggio">✕</button></div>
     <div class="places" id="places"></div>
     <input id="dest" type="search" placeholder="Dove vai?" autocomplete="off" enterkeyhint="search">
@@ -502,6 +634,7 @@
   </section>
 </div>
 
+<div id="screens"></div>
 
 <div class="overlay" id="rotate">
   <h1>↻</h1>
@@ -700,10 +833,11 @@ darkMQ.addEventListener("change", applyTheme);
 setInterval(() => { if (cfg.theme === "sun") applyTheme(); }, 300000);
 
 function applyPoi() {
+  const bare = focusBare();   // Full Focus "solo percorso": niente luoghi, numeri strade e palazzi
   for (const k in POI) for (const id of ["poi-" + k, "poi-" + k + "-name"])
-    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", cfg.poi[k] ? "visible" : "none");
-  if (map.getLayer("road-ref")) map.setLayoutProperty("road-ref", "visibility", cfg.poi.refs ? "visible" : "none");
-  if (map.getLayer("bld3d")) map.setLayoutProperty("bld3d", "visibility", cfg.poi.b3d ? "visible" : "none");
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", cfg.poi[k] && !bare ? "visible" : "none");
+  if (map.getLayer("road-ref")) map.setLayoutProperty("road-ref", "visibility", cfg.poi.refs && !bare ? "visible" : "none");
+  if (map.getLayer("bld3d")) map.setLayoutProperty("bld3d", "visibility", cfg.poi.b3d && !bare ? "visible" : "none");
   applyDetail();
 }
 // "Solo strade": restano lo sfondo e le linee delle strade; niente acqua, edifici, parchi, nomi
@@ -751,8 +885,8 @@ let lastBearing = 0;
 // sullo schermo (in navigazione nel terzo basso, con la mappa inclinata) e la strada scorre sotto.
 let shown = null, shownV = null, animId = 0, lastP = null;
 function viewFor(p) {
-  const h = map.getContainer().clientHeight;
-  return { zoom: zoomFor(p.kmh) + (nav ? +cfg.zoom : 0), pitch: nav ? 58 : 0, pad: nav ? h * .5 : 0 };
+  const h = map.getContainer().clientHeight, tp = nav || focusOn;   // Full Focus: terza persona anche senza percorso
+  return { zoom: zoomFor(p.kmh) + (tp ? +cfg.zoom : 0), pitch: tp ? 58 : 0, pad: tp ? h * .5 : 0 };
 }
 function animateTo(tgt, p, dur) {
   const from = shown || tgt, fromV = shownV || viewFor(p), v = viewFor(p), t0 = performance.now(), id = ++animId;
@@ -831,6 +965,7 @@ function onPos(pos) {
   centerOn(p);   // dopo navUpdate: la freccia usa il tratto di percorso appena calcolato
   wazeUpdate(p);
   roadAt(p);
+  focusPos(p);
 }
 
 function showHeading() {
@@ -1373,8 +1508,8 @@ function navUpdate(p) {
   const left = nav.total - sn.along;
   if (left < 30) {
     $("manDist").textContent = "Arrivato"; $("manText").textContent = nav.dest.name; drawManeuver({ type: 4 });
-    showEta(0); $("etaLeft").textContent = "0 m";
-    if (!nav.said.end) { nav.said.end = 1; localStorage.removeItem("navDest"); speak("Sei arrivato a destinazione"); setTimeout(() => nav && nav.said.end && stopNav(), 15000); }
+    showEta(0); $("etaLeft").textContent = "0 m"; nav.next = { type: 4 }; nav.nextD = 0; nav.nextK = "end";
+    if (!nav.said.end) { nav.said.end = 1; localStorage.removeItem("navDest"); speak(focusDry() ? "Arrivato" : "Sei arrivato a destinazione"); setTimeout(() => nav && nav.said.end && stopNav(), 15000); }
     return;
   }
   // prossima manovra: la prima che inizia più avanti della posizione attuale
@@ -1384,13 +1519,14 @@ function navUpdate(p) {
   $("manDist").textContent = fmtDist(d);
   $("manText").textContent = m.instruction || "";
   drawManeuver(m);
+  nav.next = m; nav.nextD = d; nav.nextK = k;   // per la Full Focus
   showEta(nav.time * (left / nav.total));
   $("etaLeft").textContent = fmtDist(left);
 
   // voce: avviso in anticipo e poi subito prima della manovra
   const fast = p.kmh > 80, early = fast ? 1500 : 500, late = fast ? 400 : 120;
-  if (d < early && d > late * 1.5 && !nav.said[k + "a"]) { nav.said[k + "a"] = 1; speak("Tra " + fmtDist(d).replace(" m", " metri").replace(" km", " chilometri") + ", " + (m.verbal_transition_alert_instruction || m.instruction)); }
-  if (d < late && !nav.said[k + "b"]) { nav.said[k + "b"] = 1; speak(m.verbal_pre_transition_instruction || m.instruction); }
+  if (d < early && d > late * 1.5 && !nav.said[k + "a"]) { nav.said[k + "a"] = 1; speak(drySay(m, d) || "Tra " + fmtDist(d).replace(" m", " metri").replace(" km", " chilometri") + ", " + (m.verbal_transition_alert_instruction || m.instruction)); }
+  if (d < late && !nav.said[k + "b"]) { nav.said[k + "b"] = 1; speak(drySay(m) || m.verbal_pre_transition_instruction || m.instruction); }
 }
 
 // Riga in basso: ora di arrivo o tempo rimanente (si alterna toccandola, la scelta resta salvata)
@@ -1466,12 +1602,378 @@ function roundaboutSvg(m, c) {
     (n ? `<text x="24" y="22" dy=".36em" text-anchor="middle" font-size="17" font-weight="800" style="fill:var(--ink)" font-family="-apple-system,system-ui,sans-serif">${n}</text>` : "");
 }
 
+// ---------- Schermate a tutto schermo (impostazioni da usare da fermi) ----------
+// Sistema riusabile per tutte le impostazioni:
+//   makeScreen(id, titolo)  crea una schermata vuota in #screens (intestazione "‹ Indietro" + titolo) e restituisce il corpo;
+//   openScreen(id) la apre sopra tutto (le schermate si impilano), closeScreen() torna alla precedente;
+//   scrRow(corpo, testo, valore, azione)  voce grande: azione = id di un'altra schermata oppure una funzione;
+//   scrToggle(corpo, testo, get, set)     voce con interruttore;
+//   scrChoice(id, titolo, scelte, get, set)  sotto-schermata con una scelta grande per riga ([valore, testo, nota]);
+//   onShow(corpo, f)  f viene richiamata ogni volta che la schermata si apre (per ridisegnare i valori).
+const scrStack = [];
+function makeScreen(id, title) {
+  const s = document.createElement("section");
+  s.className = "screen"; s.id = "scr-" + id; s.shows = [];
+  s.innerHTML = '<header class="scrHead"><button class="scrBack">‹ Indietro</button><h1></h1></header><div class="scrBody"></div>';
+  s.querySelector("h1").textContent = title;
+  s.querySelector(".scrBack").onclick = () => closeScreen();
+  $("screens").appendChild(s);
+  return s.querySelector(".scrBody");
+}
+function openScreen(id) {
+  const s = $("scr-" + id);
+  if (!s) return;
+  toggleMenu(false);
+  if (!scrStack.includes(s)) scrStack.push(s);
+  s.shows.forEach(f => f());
+  s.classList.add("open");
+}
+function closeScreen() {
+  const s = scrStack.pop();
+  if (s) { s.classList.remove("open"); if (s.onClose) s.onClose(); }
+  if (scrStack.length) scrStack[scrStack.length - 1].shows.forEach(f => f());   // la schermata sotto mostra i valori nuovi
+}
+const onShow = (body, f) => { body.parentNode.shows.push(f); f(); };
+function scrItem(body, label, cls) {
+  const b = document.createElement("button");
+  b.className = "scrItem" + (cls ? " " + cls : "");
+  b.innerHTML = '<span class="scrLabel"></span>';
+  b.firstChild.textContent = label;
+  body.appendChild(b);
+  return b;
+}
+function scrRow(body, label, value, action) {
+  const b = scrItem(body, label);
+  if (value) { const v = document.createElement("span"); v.className = "scrVal"; b.appendChild(v); onShow(body, () => v.textContent = value()); }
+  if (typeof action === "string") b.insertAdjacentHTML("beforeend", "<i>›</i>");
+  b.onclick = () => typeof action === "string" ? openScreen(action) : action();
+  return b;
+}
+function scrToggle(body, label, get, set) {
+  const b = scrItem(body, label);
+  b.insertAdjacentHTML("beforeend", '<span class="scrSw"></span>');
+  onShow(body, () => b.classList.toggle("on", !!get()));
+  b.onclick = () => { set(!get()); b.classList.toggle("on", !!get()); };
+  return b;
+}
+function scrChoice(id, title, choices, get, set) {
+  const body = makeScreen(id, title);
+  const btns = choices.map(([v, label, note]) => {
+    const b = scrItem(body, label, "scrPick");
+    if (note) { const sm = document.createElement("small"); sm.textContent = note; b.firstChild.appendChild(sm); }
+    b.insertAdjacentHTML("beforeend", '<span class="scrSw"></span>');
+    b.onclick = () => { set(v); paint(); setTimeout(closeScreen, 260); };   // si vede la spunta, poi si torna indietro
+    b.dataset.v = String(v);
+    return b;
+  });
+  const paint = () => btns.forEach(b => b.classList.toggle("on", b.dataset.v === String(get())));
+  onShow(body, paint);
+  return body;
+}
+const choiceLabel = (choices, v) => (choices.find(c => String(c[0]) === String(v)) || [, ""])[1];
+
+// ---------- Full Focus: guida a tutto schermo, il meno distrazioni possibili ----------
+if (!cfg.focus) cfg.focus = {};
+cfg.focus = Object.assign({ dry: true, auto: "0", stats: "focus", size: "normal", map: "same" }, cfg.focus);
+cfg.focus.show = Object.assign({ man: true, lanes: true, speed: true, limit: true, lean: true, clock: false, music: false }, cfg.focus.show);
+let focusOn = false, fxKey = null, autoCount = 0, autoBlock = false;
+const focusBare = () => focusOn && cfg.focus.map === "route";
+const focusDry = () => focusOn && cfg.focus.dry;
+
+function enterFocus() {
+  if (focusOn) return;
+  focusOn = true; fxKey = null;
+  while (scrStack.length) closeScreen();
+  toggleMenu(false);
+  document.documentElement.classList.add("focus");
+  localStorage.setItem("focusOn", Date.now());
+  if (!ride) ride = rideNew();
+  applyPoi();
+  try { map.resize(); } catch (e) {}
+  if (last) centerOn(last, true);
+  focusPaint();
+}
+function exitFocus() {
+  if (!focusOn) return;
+  focusOn = false; autoBlock = true;   // l'entrata automatica aspetta una sosta prima di riprovare
+  document.documentElement.classList.remove("focus");
+  localStorage.removeItem("focusOn");
+  applyPoi();
+  try { map.resize(); } catch (e) {}
+  if (last) centerOn(last, true);
+  if (cfg.focus.stats === "focus") endRide();
+}
+
+// Dopo ogni posizione GPS: statistiche, entrata automatica, riquadri
+function focusPos(p) {
+  rideFix(p);
+  const lim = +cfg.focus.auto;
+  if (p.kmh < 10) autoBlock = false;
+  if (!focusOn && lim && !autoBlock && !scrStack.length && p.kmh >= lim) { if (++autoCount >= 3) enterFocus(); }
+  else autoCount = 0;
+  if (focusOn) { localStorage.setItem("focusOn", Date.now()); focusPaint(); }
+}
+
+function focusPaint() {
+  if (!focusOn) return;
+  const S = cfg.focus.show, fx = $("fx");
+  fx.dataset.size = cfg.focus.size;
+  // velocità e limite (il limite si legge dal cartello del cruscotto, se c'è)
+  const kmh = last ? Math.round(last.kmh) : null, lm = $("limit");
+  const limV = lm && !lm.hidden && lm.style.display !== "none" ? (lm.textContent.match(/\d+/) || [])[0] : null;
+  $("fxSpeedBox").hidden = !S.speed;
+  $("fxSpeed").textContent = kmh == null ? "--" : kmh;
+  $("fxLimit").textContent = S.limit && limV ? limV : "";
+  $("fxSpeed").classList.toggle("over", !!(S.limit && limV && kmh > +limV + 3));
+  // prossima indicazione, ridotta all'osso
+  const hasMan = S.man && nav && nav.shape.length && nav.next;
+  $("fxTop").hidden = !hasMan;
+  if (hasMan) {
+    const m = nav.next;
+    $("fxDist").textContent = $("manDist").textContent;
+    $("fxShape").innerHTML = $("manShape").innerHTML;
+    $("fxStreet").textContent = nav.nextK === "end" ? nav.dest.name || "" : (m.street_names && m.street_names[0]) ||
+      ((m.instruction || "").match(/ (?:in|su|verso) (.+?)\.?$/) || [])[1] || "";
+    $("fxTop").classList.toggle("near", nav.nextD < 200);
+    if (fxKey !== nav.nextK) {   // indicazione nuova: breve pulsazione
+      const box = $("fxMan");
+      if (fxKey != null) { box.classList.remove("fxNew"); void box.offsetWidth; box.classList.add("fxNew"); }
+      fxKey = nav.nextK;
+    }
+    const ln = $("lanes");
+    $("fxLanes").innerHTML = S.lanes && ln && !ln.hidden && ln.style.display !== "none" && ln.children.length ? ln.innerHTML : "";
+  }
+  focusLean();
+  $("fxClock").textContent = S.clock ? $("clock").textContent : "";
+  const sp = S.music && $("music").dataset.mode === "spOn";
+  $("fxMusic").hidden = !sp;
+  if (sp) { $("fxSong").textContent = $("spTitle").textContent + " · " + $("spArtist").textContent; $("fxPlayIcon").setAttribute("d", spPlaying ? PAUSE_D : PLAY_D); }
+}
+function focusLean() {
+  const on = focusOn && cfg.focus.show.lean;
+  $("fxLean").hidden = !on;
+  if (!on) return;
+  const a = Math.round(Math.abs(lean.now));
+  $("fxLean").innerHTML = a < 3 ? "0°" : lean.now < 0 ? "<i>◀</i> " + a + "°" : a + "° <i>▶</i>";
+}
+
+// Uscita: tasto piccolo, si tiene premuto 0,6 s (l'anello si riempie), così un tocco per sbaglio in guida non fa niente
+(() => {
+  const ex = $("fxExit");
+  let t = null, t0 = 0, tipT = null;
+  const stop = () => { clearTimeout(t); ex.classList.remove("hold"); };
+  ex.addEventListener("pointerdown", e => {
+    e.preventDefault(); stop(); t0 = Date.now(); void ex.offsetWidth; ex.classList.add("hold");
+    try { ex.setPointerCapture(e.pointerId); } catch (err) {}   // un dito che trema sul manubrio non annulla
+    t = setTimeout(() => { stop(); exitFocus(); }, 600);
+  });
+  ex.addEventListener("pointerup", () => {
+    if (Date.now() - t0 < 600) { ex.classList.add("tip"); clearTimeout(tipT); tipT = setTimeout(() => ex.classList.remove("tip"), 1800); }
+    stop();
+  });
+  for (const ev of ["pointerleave", "pointercancel"]) ex.addEventListener(ev, stop);
+  ex.addEventListener("click", e => e.stopPropagation());
+  ex.addEventListener("contextmenu", e => e.preventDefault());
+})();
+$("fxPlay").onclick = e => { e.stopPropagation(); $("spPlay").click(); focusPaint(); };
+$("fxNext").onclick = e => { e.stopPropagation(); spCommand("next"); };
+$("focusGo").onclick = e => { e.stopPropagation(); enterFocus(); };
+$("focusSet").onclick = e => { e.stopPropagation(); openScreen("focus"); };
+
+// ---------- Voce asciutta: frasi corte dal tipo di manovra ----------
+const ORD = ["", "prima", "seconda", "terza", "quarta", "quinta", "sesta", "settima", "ottava", "nona"];
+const DRY = { 4: "arrivo", 5: "arrivo", 6: "arrivo", 7: "dritto", 8: "dritto", 9: "leggera destra", 10: "destra", 11: "destra stretta",
+  12: "inversione", 13: "inversione", 14: "sinistra stretta", 15: "sinistra", 16: "leggera sinistra", 17: "rampa", 18: "rampa a destra",
+  19: "rampa a sinistra", 20: "uscita a destra", 21: "uscita a sinistra", 22: "dritto", 23: "tieni la destra", 24: "tieni la sinistra",
+  25: "immettiti", 26: "rotatoria", 27: "esci dalla rotatoria", 28: "traghetto", 29: "scendi dal traghetto", 37: "immettiti a destra", 38: "immettiti a sinistra" };
+function drySay(m, d) {   // d in metri = avviso in anticipo; senza d = adesso
+  if (!focusDry() || !m) return null;
+  let w = DRY[m.type] || "prosegui";
+  if (m.type === 26 && ORD[m.roundabout_exit_count]) w += ", " + ORD[m.roundabout_exit_count] + " uscita";
+  if (d != null) return "Tra " + fmtDist(d).replace(" m", " metri").replace(" km", " chilometri") + ", " + w;
+  if (![4, 5, 6, 26, 27, 28, 29].includes(m.type)) w += " ora";
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+
+// ---------- Statistiche del giro ----------
+// Velocità massima (mediana di 3 posizioni: un salto del GPS non conta), media in movimento (soste < 3 km/h escluse),
+// distanza, tempo in movimento, inclinazione massima a sinistra e a destra (stima, vedi sotto).
+let ride = null, rideLast = null, spd3 = [];
+let rides = JSON.parse(localStorage.getItem("rides") || "[]");
+const rideNew = () => ({ start: Date.now(), upd: Date.now(), max: 0, dist: 0, moving: 0, leanL: 0, leanR: 0 });
+const rideCollecting = () => focusOn || cfg.focus.stats === "always";
+const rideAvg = r => r.moving > 0 ? r.dist / 1000 / (r.moving / 3.6e6) : 0;
+const rideWorth = r => r && (r.dist > 100 || r.moving > 60000);
+function rideFix(p) {
+  if (!rideCollecting()) { rideLast = null; spd3 = []; return; }
+  if (!ride) ride = rideNew();
+  spd3 = [...spd3.slice(-2), p.kmh];
+  if (spd3.length === 3) ride.max = Math.max(ride.max, [...spd3].sort((a, b) => a - b)[1]);
+  if (rideLast && p.kmh >= 3 && rideLast.kmh >= 3) {
+    const dt = p.t - rideLast.t;
+    if (dt > 0 && dt < 10000) { ride.moving += dt; ride.dist += distKm(rideLast, p) * 1000; }
+  }
+  // rotazione dalla direzione GPS (riserva se manca il giroscopio)
+  if (rideLast && heading != null && rideLast.h != null && p.kmh >= 15) {
+    const dt = (p.t - rideLast.t) / 1000, rate = dt > 0 && dt < 4 ? ((heading - rideLast.h + 540) % 360 - 180) / dt : 0;
+    // picchi tolti: conta il più piccolo di due giri consecutivi nello stesso verso (una svolta vera dura più di un istante)
+    lean.gps = Math.sign(rate) === Math.sign(lean.gpsPrev) ? Math.sign(rate) * Math.min(Math.abs(rate), Math.abs(lean.gpsPrev)) : 0;
+    lean.gpsPrev = rate;
+    if (performance.now() - lean.gyroT < 500 && Math.abs(rate) > 5) lean.corr += rate * lean.yaw;   // verso del giroscopio
+  } else { lean.gps = 0; lean.gpsPrev = 0; }
+  rideLast = { lat: p.lat, lon: p.lon, t: p.t, kmh: p.kmh, h: heading };
+  ride.upd = Date.now();
+  localStorage.setItem("rideNow", JSON.stringify(ride));
+}
+
+// Inclinazione della moto: una STIMA. In curva l'accelerometro non la vede (la forza centrifuga compensa la gravità),
+// quindi si calcola dalla fisica della curva: tan(incl.) = v · ω / g, con ω = velocità di rotazione in imbardata.
+// ω arriva dal giroscopio proiettato sull'asse verticale della moto (gravità filtrata: vale in qualsiasi verso sia montato
+// il telefono); visto che quell'asse è inclinato come la moto, il giroscopio misura ω·cos(incl.), da cui sin(incl.) = v·ω_mis/g.
+// Senza giroscopio si usa la variazione della direzione GPS. Il verso (sinistra/destra) del giroscopio si tara da solo
+// confrontandolo con la direzione GPS. Per il massimo conta solo un'inclinazione tenuta almeno 1 s.
+const lean = { now: 0, yaw: 0, grav: null, gyroT: 0, t: 0, corr: 0, gps: 0, gpsPrev: 0, buf: [] };
+function onMotion(e) {
+  if (!rideCollecting()) return;
+  const g = e.accelerationIncludingGravity, r = e.rotationRate;
+  if (!g || !r || g.x == null || r.alpha == null) return;
+  const now = performance.now(), dt = Math.min(.2, (now - (lean.t || now)) / 1000); lean.t = now;
+  const v = [g.x, g.y, g.z];
+  lean.grav = lean.grav ? lean.grav.map((x, i) => x + (v[i] - x) * Math.min(1, dt / 1.2)) : v;   // asse verticale della moto, ~1 s
+  const n = Math.hypot(...lean.grav);
+  if (n < 6) return;
+  const yaw = (r.beta * lean.grav[0] + r.gamma * lean.grav[1] + r.alpha * lean.grav[2]) / n;   // °/s attorno a quell'asse
+  lean.yaw += (yaw - lean.yaw) * Math.min(1, dt / .3);
+  lean.gyroT = now;
+}
+setInterval(() => {
+  if (!rideCollecting()) { lean.now = 0; lean.buf = []; return; }
+  const ms = (last ? last.kmh : 0) / 3.6, now = performance.now(), R = Math.PI / 180;
+  let a = 0;
+  if (ms >= 4) {
+    if (now - lean.gyroT < 500) {   // giroscopio; spec: rotazione positiva attorno all'alto = verso sinistra
+      const s = (lean.corr ? -Math.sign(lean.corr) : 1) * -lean.yaw * R * ms / 9.81;
+      a = Math.asin(Math.max(-.9, Math.min(.9, s))) / R;
+    } else a = Math.atan(ms * lean.gps * R / 9.81) / R;
+  }
+  lean.now = Math.max(-65, Math.min(65, a));   // positivo = destra
+  lean.buf = [...lean.buf.filter(b => now - b.t < 1300), { t: now, a: lean.now }];
+  if (ride && lean.buf.length >= 4 && now - lean.buf[0].t >= 900) {   // tenuta per almeno ~1 s
+    const signs = new Set(lean.buf.map(b => Math.sign(b.a))), held = Math.min(...lean.buf.map(b => Math.abs(b.a)));
+    if (signs.size === 1 && held >= 3) {
+      if (lean.now > 0) ride.leanR = Math.max(ride.leanR, held); else ride.leanL = Math.max(ride.leanL, held);
+    }
+  }
+  if (focusOn) focusLean();
+}, 100);
+// sempre in ascolto: dove serve il permesso (iPhone) gli eventi arrivano solo dopo il primo tocco, vedi firstTouch()
+addEventListener("devicemotion", onMotion);
+
+function endRide() {
+  const r = ride;
+  ride = null; rideLast = null; spd3 = []; localStorage.removeItem("rideNow");
+  if (rideWorth(r)) showRide(r, false);
+}
+function saveRide(r) {
+  rides = [{ start: r.start, end: r.upd, dist: Math.round(r.dist), moving: Math.round(r.moving), max: Math.round(r.max),
+    avg: Math.round(rideAvg(r)), leanL: Math.round(r.leanL), leanR: Math.round(r.leanR) }, ...rides].slice(0, 50);
+  localStorage.setItem("rides", JSON.stringify(rides));
+}
+const fmtDur = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
+const fmtKm = m => (m / 1000).toFixed(1).replace(".", ",");
+
+// ---------- Schermate della Full Focus ----------
+const FX_SHOW = [["man", "Indicazione", "Freccia grande e distanza"], ["lanes", "Corsie", "Quando la strada le indica"],
+  ["speed", "Velocità", ""], ["limit", "Limite di velocità", "Il numero diventa rosso se lo superi"],
+  ["lean", "Inclinazione", "Stima dalla curva"], ["clock", "Orologio", ""], ["music", "Musica", "Una riga minima (Spotify collegato)"]];
+const FX_AUTO = [["0", "Spenta", "Entri solo dal menu"], ["30", "Sopra 30 km/h"], ["50", "Sopra 50 km/h"], ["80", "Sopra 80 km/h"]];
+const FX_STATS = [["focus", "Solo in Full Focus", "Il giro inizia quando entri e finisce quando esci"], ["always", "Sempre", "Il giro finisce con «Fine giro»"]];
+const FX_SIZE = [["normal", "Normale"], ["big", "Grande"], ["huge", "Enorme"]];
+const FX_MAP = [["same", "Come il cruscotto"], ["route", "Solo percorso", "Niente luoghi, numeri strade e palazzi"]];
+const FX_DRY = [[true, "Sì", "«Tra 300 metri, destra» · «Destra ora»"], [false, "No", "Le istruzioni complete"]];
+const fxSet = k => v => { cfg.focus[k] = v; saveCfg(); focusPaint(); if (k === "map") applyPoi(); };
+(() => {
+  const body = makeScreen("focus", "🎯 Full Focus");
+  scrRow(body, "Entra in Full Focus", null, enterFocus).classList.add("scrMain", "scrWide");
+  scrRow(body, "Cosa mostrare", () => FX_SHOW.filter(s => cfg.focus.show[s[0]]).length + " di " + FX_SHOW.length, "focusShow");
+  scrRow(body, "Voce asciutta", () => cfg.focus.dry ? "Sì" : "No", "focusDry");
+  scrRow(body, "Entrata automatica", () => choiceLabel(FX_AUTO, cfg.focus.auto), "focusAuto");
+  scrRow(body, "Statistiche", () => choiceLabel(FX_STATS, cfg.focus.stats), "focusStats");
+  scrRow(body, "Dimensione testi", () => choiceLabel(FX_SIZE, cfg.focus.size), "focusSize");
+  scrRow(body, "Mappa", () => choiceLabel(FX_MAP, cfg.focus.map), "focusMap");
+  scrRow(body, "Giri salvati", () => rides.length ? String(rides.length) : "Nessuno", "rides");
+  const end = scrRow(body, "Fine giro", () => ride ? fmtKm(ride.dist) + " km" : "", endRide);
+  onShow(body, () => end.hidden = !ride || focusOn);
+  body.insertAdjacentHTML("beforeend", '<p class="scrNote">Pensata per guidare: in Full Focus restano solo mappa, indicazione e velocità. ' +
+    "Per uscire tieni premuto «✕ Focus» in alto a destra. Dalla Full Focus non si esce mai da soli.</p>");
+
+  const show = makeScreen("focusShow", "Cosa mostrare");
+  for (const [k, label, note] of FX_SHOW) {
+    const b = scrToggle(show, label, () => cfg.focus.show[k], v => { cfg.focus.show[k] = v; saveCfg(); focusPaint(); });
+    if (note) b.firstChild.insertAdjacentHTML("beforeend", "<small>" + note + "</small>");
+  }
+  scrChoice("focusDry", "Voce asciutta", FX_DRY, () => cfg.focus.dry, fxSet("dry"));
+  scrChoice("focusAuto", "Entrata automatica", FX_AUTO, () => cfg.focus.auto, fxSet("auto"))
+    .insertAdjacentHTML("beforeend", '<p class="scrNote">Entra da sola quando superi la velocità scelta. Per sicurezza non esce mai da sola mentre guidi.</p>');
+  scrChoice("focusStats", "Statistiche", FX_STATS, () => cfg.focus.stats, fxSet("stats"));
+  scrChoice("focusSize", "Dimensione testi", FX_SIZE, () => cfg.focus.size, fxSet("size"));
+  scrChoice("focusMap", "Mappa", FX_MAP, () => cfg.focus.map, fxSet("map"));
+
+  // giri salvati
+  const list = makeScreen("rides", "Giri salvati");
+  onShow(list, () => {
+    list.innerHTML = "";
+    if (!rides.length) list.innerHTML = '<p class="scrNote">Nessun giro salvato. Alla fine di un giro in Full Focus tocca «Salva giro».</p>';
+    for (const r of rides) {
+      const d = new Date(r.start);
+      const b = scrRow(list, d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" }) + " · " +
+        d.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }), () => fmtKm(r.dist) + " km", () => showRide(r, true));
+      b.firstChild.insertAdjacentHTML("beforeend", `<small>${fmtDur(r.moving)} · max ${r.max} · media ${r.avg} km/h · ◀ ${r.leanL}° ${r.leanR}° ▶</small>`);
+    }
+  });
+
+  // riepilogo del giro
+  const sum = makeScreen("ride", "Il tuo giro");
+  sum.parentNode.onClose = () => { $("scr-ride").pending = null; };
+})();
+// r: giro appena finito (saved = false: «Salva giro» / «Chiudi») o già salvato (saved = true: «Elimina» / «Chiudi»)
+function showRide(r, saved) {
+  const s = $("scr-ride"), body = s.querySelector(".scrBody"), d = new Date(r.start);
+  s.querySelector("h1").textContent = saved ? d.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" }) : "Il tuo giro";
+  const avg = saved ? r.avg : Math.round(rideAvg(r)), st = (v, u, l, c) => `<div class="rideStat${c ? " acc" : ""}"><b>${v}<em>${u}</em></b><small>${l}</small></div>`;
+  body.innerHTML = '<div class="rideGrid">' +
+    st(Math.round(r.max), "km/h", "Velocità massima", 1) + st(avg, "km/h", "Media in movimento") + st(fmtKm(r.dist), "km", "Distanza") +
+    st(fmtDur(r.moving), "", "Tempo in movimento") + st("◀ " + Math.round(r.leanL) + "°", "", "Inclinazione sinistra (stima)", 1) +
+    st(Math.round(r.leanR) + "° ▶", "", "Inclinazione destra (stima)", 1) + '</div><div class="rideBtns"></div>';
+  const btns = body.querySelector(".rideBtns");
+  const a = scrItem(btns, saved ? "Elimina giro" : "Salva giro", saved ? "" : "scrMain");
+  a.onclick = () => {
+    if (saved) { rides = rides.filter(x => x !== r); localStorage.setItem("rides", JSON.stringify(rides)); }
+    else saveRide(r);
+    closeScreen();
+  };
+  scrItem(btns, "Chiudi").onclick = () => closeScreen();
+  openScreen("ride");
+}
+
+// Ripresa dopo un ricaricamento (iOS ricarica spesso la web app): giro in corso e Full Focus
+function focusRestore() {   // si chiama all'avvio, a mappa creata
+  try {
+    const r = JSON.parse(localStorage.getItem("rideNow")), f = +localStorage.getItem("focusOn"), fresh = t => Date.now() - t < 30 * 60e3;
+    if (r && fresh(r.upd) && (fresh(f) || cfg.focus.stats === "always")) ride = r;
+    else if (rideWorth(r)) saveRide(r);   // giro vecchio rimasto a metà: lo salvo così com'è
+    if (!ride) localStorage.removeItem("rideNow");
+    if (f && fresh(f)) enterFocus(); else localStorage.removeItem("focusOn");
+  } catch (e) {}
+}
+
 // ---------- Avvio ----------
 spUi(); updateLinks();
 initMap();
 map.on("style.load", showPark);
 applyPanels();
 applyMapType();
+focusRestore();
 // Riprendi la navigazione interrotta da un ricaricamento (iOS ricarica spesso la web app al ritorno).
 // Il percorso parte alla prima posizione GPS, quando arriva.
 try {
@@ -1494,6 +1996,8 @@ function firstTouch() {
   for (const t of ["touchend", "click"]) removeEventListener(t, firstTouch, true);
   if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission)
     DeviceOrientationEvent.requestPermission().then(r => { if (r === "granted") addEventListener("deviceorientation", onOrient); }).catch(() => {});
+  if (typeof DeviceMotionEvent !== "undefined" && DeviceMotionEvent.requestPermission)   // giroscopio per l'inclinazione
+    DeviceMotionEvent.requestPermission().then(r => { if (r === "granted") addEventListener("devicemotion", onMotion); }).catch(() => {});
   if (ANDROID && !document.fullscreenElement)
     document.documentElement.requestFullscreen().then(() => screen.orientation.lock("landscape")).catch(() => {});
   if (!wakeLock || wakeLock.released) keepAwake();

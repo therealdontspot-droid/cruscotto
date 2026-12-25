@@ -150,8 +150,20 @@
       else { car.p = nx.slice(); left -= d; car.k++; }
     }
     if (car.k >= car.path.length - 1) { if (car.navShape) car.stopped = true; else { car.k = 0; car.p = LOOP[0].slice(); } }
+    // giroscopio finto: a ogni svolta la moto gira per 4 s (Δdirezione / 4 °/s)
+    if (car.h != null && v) { const dh = (h - car.h + 540) % 360 - 180; if (Math.abs(dh) > 20) gyro.until = Date.now() + 4000, gyro.rate = dh / 4; }
+    car.h = h;
     return { coords: { latitude: car.p[0], longitude: car.p[1], speed: car.stopped ? 0 : v, heading: h, accuracy: 5 }, timestamp: Date.now() };
   }
+  // ---- sensori finti: telefono in orizzontale sul manubrio (asse x del telefono = verticale) ----
+  const gyro = { until: 0, rate: 0 };
+  setInterval(() => {
+    if (typeof DeviceMotionEvent === "undefined") return;
+    const yaw = Date.now() < gyro.until ? gyro.rate : 0;   // °/s, positivo = verso destra
+    // regola della mano destra sull'asse che punta in alto: girare a destra è una rotazione negativa
+    window.dispatchEvent(new DeviceMotionEvent("devicemotion", { interval: 50,
+      accelerationIncludingGravity: { x: 9.81, y: 0.1, z: 0.2 }, rotationRate: { alpha: 0, beta: -yaw, gamma: 0 } }));
+  }, 50);
   const geo = { watchPosition(ok) { ok(step()); return setInterval(() => ok(step()), 1000); },
     getCurrentPosition(ok) { ok(step()); }, clearWatch(id) { clearInterval(id); } };
   try { Object.defineProperty(navigator, "geolocation", { value: geo, configurable: true }); } catch (e) {}
@@ -169,5 +181,5 @@
   // parcheggio di prova (2 ore fa) per far vedere il segnaposto P, se non ce n'è già uno
   if (localStorage.getItem("park") == null) localStorage.setItem("park", JSON.stringify({ lat: node(1, -1)[0], lon: node(1, -1)[1], t: Date.now() - 7200000 }));
 
-  window.DEMO = { roads, m };
+  window.DEMO = { roads, m, gyro };
 })();
